@@ -106,23 +106,79 @@ const StatusBadge = ({ status }) => {
 };
 
 function Dashboard({ onNavigate }) {
-  const todayApps = APPOINTMENTS.filter(a => a.date.toDateString() === TODAY.toDateString());
-  const confirmed = todayApps.filter(a => a.status === "confirmed").length;
-  const pending = todayApps.filter(a => a.status === "pending").length;
-  const completed = todayApps.filter(a => a.status === "completed").length;
-  const noShows = todayApps.filter(a => a.status === "no-show").length;
-  const weekApps = APPOINTMENTS.filter(a => a.date >= TODAY);
-  const weekRevenue = weekApps.filter(a => a.status !== "no-show").reduce((s, a) => s + a.service.price, 0);
+  const [filtroProf, setFiltroProf] = useState(null);
+  const [filtroEstado, setFiltroEstado] = useState(null);
+
+  const profesionales = getProfesionales();
+  const metricas = getMetricas();
+
+  // Citas de hoy, opcionalmente filtradas
+  const allTodayApps = getCitasHoy();
+  const todayApps = allTodayApps.filter(a =>
+    (!filtroProf   || a.profesional_id === filtroProf) &&
+    (!filtroEstado || a.status === filtroEstado)
+  );
+
+  const confirmed  = allTodayApps.filter(a => a.status === "confirmed").length;
+  const pending    = allTodayApps.filter(a => a.status === "pending").length;
+  const noShows    = allTodayApps.filter(a => a.status === "no-show").length;
+
+  // Ingreso proyectado: próximos 7 días desde historial
+  const proximas = getCitas({ desde: TODAY, hasta: (() => { const d = new Date(TODAY); d.setDate(d.getDate() + 6); return d; })() });
+  const ingresoProyectado = proximas
+    .filter(a => a.status !== "no-show" && a.status !== "cancelled")
+    .reduce((s, a) => s + (a.servicio?.precio_clp || 0), 0);
+
+  const { variacion, mes_actual } = metricas;
+
+  const kpiCards = [
+    {
+      label: "Citas hoy",
+      value: allTodayApps.length,
+      sub: `${confirmed} confirmadas · ${pending} pendientes`,
+      icon: "📅",
+      accent: "#4A90D9",
+      badge: mes_actual.citas_hasta_hoy + " en el mes",
+    },
+    {
+      label: "Pendientes hoy",
+      value: pending,
+      sub: "Requieren confirmación",
+      icon: "⏳",
+      accent: "#E8734A",
+      badge: null,
+    },
+    {
+      label: "No-shows (hoy)",
+      value: noShows,
+      sub: noShows > 0 ? `≈ $${(noShows * 28000).toLocaleString("es-CL")} perdidos` : "Sin ausencias hoy",
+      icon: "❌",
+      accent: "#C62828",
+      badge: `Tasa mes: ${(metricas.ultimo_mes.tasa_no_show * 100).toFixed(1)}% · ${variacion.no_shows} vs feb`,
+    },
+    {
+      label: "Ingreso proyectado",
+      value: `$${Math.round(ingresoProyectado / 1000)}k`,
+      sub: "Próximos 7 días",
+      icon: "💰",
+      accent: "#6BBF59",
+      badge: `${variacion.ingresos} vs mes anterior`,
+    },
+  ];
+
+  const estadoOpts = [
+    { value: null,        label: "Todos" },
+    { value: "confirmed", label: "Confirmadas" },
+    { value: "pending",   label: "Pendientes" },
+    { value: "completed", label: "Atendidas" },
+    { value: "no-show",   label: "No asistió" },
+  ];
 
   return (
     <div>
+      {/* KPI cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 28 }}>
-        {[
-          { label: "Citas hoy", value: todayApps.length, sub: `${confirmed} confirmadas`, icon: "📅", accent: "#4A90D9" },
-          { label: "Pendientes", value: pending, sub: "Requieren confirmación", icon: "⏳", accent: "#E8734A" },
-          { label: "No-shows (hoy)", value: noShows, sub: `$${(noShows * 30000).toLocaleString("es-CL")} perdidos`, icon: "❌", accent: "#C62828" },
-          { label: "Ingreso proyectado", value: `$${Math.round(weekRevenue / 1000)}k`, sub: "Próximos 5 días", icon: "💰", accent: "#6BBF59" },
-        ].map((card, i) => (
+        {kpiCards.map((card, i) => (
           <div key={i} style={{
             background: "#fff", borderRadius: 14, padding: "20px 18px", border: "1px solid #E8E5E0",
             position: "relative", overflow: "hidden"
@@ -131,35 +187,94 @@ function Dashboard({ onNavigate }) {
             <div style={{ fontSize: 13, color: "#8A8680", marginBottom: 6, fontWeight: 500 }}>{card.icon} {card.label}</div>
             <div style={{ fontSize: 28, fontWeight: 700, color: "#2C2A26", letterSpacing: -1 }}>{card.value}</div>
             <div style={{ fontSize: 11, color: "#A8A49E", marginTop: 4 }}>{card.sub}</div>
+            {card.badge && (
+              <div style={{ marginTop: 8, fontSize: 10, color: card.accent, fontWeight: 600,
+                background: card.accent + "15", borderRadius: 6, padding: "2px 7px", display: "inline-block" }}>
+                {card.badge}
+              </div>
+            )}
           </div>
         ))}
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 20 }}>
+        {/* Agenda de hoy con filtros */}
         <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E8E5E0", overflow: "hidden" }}>
-          <div style={{ padding: "16px 20px", borderBottom: "1px solid #E8E5E0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontWeight: 700, fontSize: 15, color: "#2C2A26" }}>Agenda de hoy — {DAYS[TODAY.getDay()]} {TODAY.getDate()} {MONTHS[TODAY.getMonth()]}</span>
-            <span style={{ fontSize: 12, color: "#A8A49E" }}>{todayApps.length} citas</span>
+          <div style={{ padding: "14px 20px", borderBottom: "1px solid #E8E5E0" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <span style={{ fontWeight: 700, fontSize: 15, color: "#2C2A26" }}>
+                Agenda de hoy — {DAYS[TODAY.getDay()]} {TODAY.getDate()} {MONTHS[TODAY.getMonth()]}
+              </span>
+              <span style={{ fontSize: 12, color: "#A8A49E" }}>{todayApps.length} citas</span>
+            </div>
+            {/* Filtros */}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {/* Filtro profesional */}
+              <div style={{ display: "flex", gap: 4 }}>
+                <button onClick={() => setFiltroProf(null)} style={{
+                  padding: "4px 10px", borderRadius: 8, border: "1px solid",
+                  borderColor: !filtroProf ? "#2C2A26" : "#E8E5E0",
+                  background: !filtroProf ? "#2C2A26" : "#fff",
+                  color: !filtroProf ? "#fff" : "#6B6860",
+                  fontSize: 11, fontWeight: 600, cursor: "pointer"
+                }}>Todos</button>
+                {profesionales.map(p => (
+                  <button key={p.id} onClick={() => setFiltroProf(filtroProf === p.id ? null : p.id)} style={{
+                    padding: "4px 10px", borderRadius: 8, border: "1px solid",
+                    borderColor: filtroProf === p.id ? p.color_hex : "#E8E5E0",
+                    background: filtroProf === p.id ? p.color_hex + "20" : "#fff",
+                    color: filtroProf === p.id ? p.color_hex : "#6B6860",
+                    fontSize: 11, fontWeight: 600, cursor: "pointer"
+                  }}>
+                    {p.nombre.split(" ")[1]}
+                  </button>
+                ))}
+              </div>
+              {/* Separador */}
+              <div style={{ width: 1, background: "#E8E5E0", margin: "0 2px" }} />
+              {/* Filtro estado */}
+              {estadoOpts.map(opt => (
+                <button key={String(opt.value)} onClick={() => setFiltroEstado(opt.value)} style={{
+                  padding: "4px 10px", borderRadius: 8, border: "1px solid",
+                  borderColor: filtroEstado === opt.value ? "#2C2A26" : "#E8E5E0",
+                  background: filtroEstado === opt.value ? "#2C2A26" : "#fff",
+                  color: filtroEstado === opt.value ? "#fff" : "#6B6860",
+                  fontSize: 11, fontWeight: 600, cursor: "pointer"
+                }}>{opt.label}</button>
+              ))}
+            </div>
           </div>
-          <div style={{ maxHeight: 380, overflowY: "auto" }}>
-            {todayApps.map((app, i) => (
-              <div key={i} style={{
+
+          <div style={{ maxHeight: 360, overflowY: "auto" }}>
+            {todayApps.length === 0 ? (
+              <div style={{ padding: "32px 20px", textAlign: "center", color: "#A8A49E", fontSize: 13 }}>
+                Sin citas con los filtros seleccionados
+              </div>
+            ) : todayApps.map((app, i) => (
+              <div key={app.id} style={{
                 padding: "12px 20px", borderBottom: "1px solid #F3F1EE",
-                display: "grid", gridTemplateColumns: "70px 1fr 150px 100px", alignItems: "center", gap: 12,
+                display: "grid", gridTemplateColumns: "70px 1fr 155px 100px", alignItems: "center", gap: 12,
                 transition: "background 0.15s", cursor: "default"
               }}
               onMouseEnter={e => e.currentTarget.style.background = "#FAFAF8"}
               onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
                 <span style={{ fontSize: 14, fontWeight: 600, color: "#2C2A26", fontVariantNumeric: "tabular-nums" }}>
-                  {app.date.getHours().toString().padStart(2, "0")}:{app.date.getMinutes().toString().padStart(2, "0")}
+                  {app.hora_inicio}
                 </span>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: "#2C2A26" }}>{app.patient}</div>
-                  <div style={{ fontSize: 11, color: "#A8A49E" }}>{app.service.name} · {app.service.duration} min</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "#2C2A26" }}>
+                    {app.paciente ? `${app.paciente.nombre} ${app.paciente.apellido}` : "—"}
+                  </div>
+                  <div style={{ fontSize: 11, color: "#A8A49E" }}>
+                    {app.servicio?.nombre} · {app.servicio?.duracion_min} min
+                    {app.canal_agendamiento === "whatsapp" && <span style={{ marginLeft: 6, color: "#25D366", fontWeight: 600 }}>· WA</span>}
+                  </div>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: app.professional.color }} />
-                  <span style={{ fontSize: 11, color: "#6B6860" }}>{app.professional.name.split(" ").slice(0, 2).join(" ")}</span>
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: app.profesional?.color }} />
+                  <span style={{ fontSize: 11, color: "#6B6860" }}>
+                    {app.profesional?.nombre.split(" ").slice(0, 2).join(" ")}
+                  </span>
                 </div>
                 <div style={{ textAlign: "right" }}><StatusBadge status={app.status} /></div>
               </div>
@@ -167,14 +282,16 @@ function Dashboard({ onNavigate }) {
           </div>
         </div>
 
+        {/* Panel derecho */}
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {/* Canales activos */}
           <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E8E5E0", padding: 20 }}>
             <div style={{ fontWeight: 700, fontSize: 14, color: "#2C2A26", marginBottom: 14 }}>Canales activos</div>
             {[
-              { name: "WhatsApp Bot", status: "online", msgs: "47 conversaciones hoy", icon: "💬" },
-              { name: "Agente de Voz IA", status: "online", msgs: "12 llamadas hoy", icon: "📞" },
-              { name: "Google Calendar", status: "synced", msgs: "Sincronizado", icon: "📅" },
-              { name: "Email confirmación", status: "online", msgs: "38 enviados hoy", icon: "📧" },
+              { name: "WhatsApp Bot", status: "online", msgs: `${metricas.ultimo_mes.citas_por_canal.whatsapp} conv. último mes`, icon: "💬" },
+              { name: "Agente de Voz IA", status: "online", msgs: "Integrado con n8n + ElevenLabs", icon: "📞" },
+              { name: "Google Calendar", status: "synced", msgs: "Sincronizado en tiempo real", icon: "📅" },
+              { name: "Email confirmación", status: "online", msgs: `${metricas.ultimo_mes.total_citas} emails último mes`, icon: "📧" },
             ].map((ch, i) => (
               <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: i < 3 ? "1px solid #F3F1EE" : "none" }}>
                 <span style={{ fontSize: 18 }}>{ch.icon}</span>
@@ -183,6 +300,25 @@ function Dashboard({ onNavigate }) {
                   <div style={{ fontSize: 10, color: "#A8A49E" }}>{ch.msgs}</div>
                 </div>
                 <div style={{ width: 8, height: 8, borderRadius: "50%", background: ch.status === "synced" ? "#4A90D9" : "#4CAF50" }} />
+              </div>
+            ))}
+          </div>
+
+          {/* Resumen mensual rápido */}
+          <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E8E5E0", padding: 20 }}>
+            <div style={{ fontWeight: 700, fontSize: 14, color: "#2C2A26", marginBottom: 12 }}>
+              Resumen — {metricas.mes_actual.periodo}
+            </div>
+            {[
+              { label: "Citas realizadas", value: metricas.mes_actual.completadas_hasta_hoy, total: metricas.mes_actual.citas_hasta_hoy, color: "#4A90D9" },
+              { label: "Ingreso acumulado", value: `$${(metricas.mes_actual.ingreso_hasta_hoy / 1000000).toFixed(1)}M`, total: null, color: "#6BBF59" },
+              { label: "Ocup. proyectada", value: `${(metricas.mes_actual.proyeccion_fin_mes.tasa_ocupacion * 100).toFixed(0)}%`, total: null, color: "#E8734A" },
+            ].map((row, i) => (
+              <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: i < 2 ? "1px solid #F3F1EE" : "none" }}>
+                <span style={{ fontSize: 11, color: "#8A8680" }}>{row.label}</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: row.color }}>
+                  {row.value}{row.total ? <span style={{ fontSize: 10, color: "#A8A49E", fontWeight: 400 }}> / {row.total}</span> : ""}
+                </span>
               </div>
             ))}
           </div>
