@@ -1,0 +1,57 @@
+{
+  "ultimo_mes": {
+    "periodo": "Febrero 2026",
+    "total_citas": 124,
+    "completadas": 93,
+    "no_shows": 14,
+    "cancelaciones": 9,
+    "reprogramadas": 8,
+    "tasa_ocupacion": 0.72,
+    "tasa_no_show": 0.113,
+    "ingreso_total": 3840000,
+    "ingreso_promedio_dia": 171428,
+    "pacientes_nuevos": 18,
+    "pacientes_recurrentes": 106,
+    "servicios_top_3": [
+      { "id": "srv-01", "nombre": "Limpieza dental",   "cantidad": 34, "ingreso": 850000 },
+      { "id": "srv-03", "nombre": "Ortodoncia control", "cantidad": 28, "ingreso": 420000 },
+      { "id": "srv-08", "nombre": "Resina/Tapadura",    "cantidad": 18, "ingreso": 810000 }
+    ],
+    "canal_top": "telefono",
+    "citas_por_canal": {
+      "telefono":   62,
+      "presencial": 37,
+      "whatsapp":   18,
+      "web":         7
+    }
+  },
+  "mes_anterior": {
+    "periodo": "Enero 2026",
+    "total_citas": 108,
+    "completadas": 84,
+    "no_shows": 16,
+    "cancelaciones": 8,
+    "tasa_ocupacion": 0.65,
+    "tasa_no_show": 0.148,
+    "ingreso_total": 3240000,
+    "ingreso_promedio_dia": 155357
+  },
+  "variacion": {
+    "citas":    "+14.8%",
+    "ingresos": "+18.5%",
+    "no_shows": "-23.7%",
+    "ocupacion": "+10.8%"
+  },
+  "mes_actual": {
+    "periodo": "Marzo 2026",
+    "dias_transcurridos": 18,
+    "citas_hasta_hoy": 87,
+    "completadas_hasta_hoy": 64,
+    "ingreso_hasta_hoy": 2540000,
+    "proyeccion_fin_mes": {
+      "total_citas":   142,
+      "ingreso_total": 4150000,
+      "tasa_ocupacion": 0.74
+    }
+  }
+}

@@ -1,0 +1,12 @@
+[
+  { "id": "srv-01", "nombre": "Limpieza dental", "duracion_min": 30, "precio_clp": 25000, "categoria": "Preventivo", "requiere_evaluacion": false },
+  { "id": "srv-02", "nombre": "Blanqueamiento", "duracion_min": 60, "precio_clp": 120000, "categoria": "Estética", "requiere_evaluacion": true },
+  { "id": "srv-03", "nombre": "Ortodoncia control", "duracion_min": 20, "precio_clp": 15000, "categoria": "Ortodoncia", "requiere_evaluacion": false },
+  { "id": "srv-04", "nombre": "Endodoncia", "duracion_min": 90, "precio_clp": 180000, "categoria": "Endodoncia", "requiere_evaluacion": true },
+  { "id": "srv-05", "nombre": "Extracción simple", "duracion_min": 30, "precio_clp": 35000, "categoria": "Cirugía", "requiere_evaluacion": false },
+  { "id": "srv-06", "nombre": "Extracción compleja", "duracion_min": 45, "precio_clp": 60000, "categoria": "Cirugía", "requiere_evaluacion": true },
+  { "id": "srv-07", "nombre": "Urgencia dental", "duracion_min": 30, "precio_clp": 30000, "categoria": "Urgencia", "requiere_evaluacion": false },
+  { "id": "srv-08", "nombre": "Resina/Tapadura", "duracion_min": 40, "precio_clp": 45000, "categoria": "Restauración", "requiere_evaluacion": false },
+  { "id": "srv-09", "nombre": "Corona dental", "duracion_min": 60, "precio_clp": 250000, "categoria": "Restauración", "requiere_evaluacion": true },
+  { "id": "srv-10", "nombre": "Radiografía panorámica", "duracion_min": 15, "precio_clp": 20000, "categoria": "Diagnóstico", "requiere_evaluacion": false }
+]

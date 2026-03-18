@@ -1,0 +1,53 @@
+[
+  {
+    "id": "prof-1",
+    "nombre": "Dra. Catalina Muñoz",
+    "especialidad": "Odontología General",
+    "box": 1,
+    "color_hex": "#4A90D9",
+    "email": "c.munoz@clinicasonrisa.cl",
+    "horario_semanal": {
+      "lunes":    { "inicio": "09:00", "fin": "18:00" },
+      "martes":   { "inicio": "09:00", "fin": "18:00" },
+      "miercoles":{ "inicio": "09:00", "fin": "18:00" },
+      "jueves":   { "inicio": "09:00", "fin": "18:00" },
+      "viernes":  { "inicio": "09:00", "fin": "18:00" },
+      "sabado":   { "inicio": "09:00", "fin": "13:00" }
+    },
+    "servicios_ids": ["srv-01", "srv-02", "srv-05", "srv-07", "srv-08", "srv-10"]
+  },
+  {
+    "id": "prof-2",
+    "nombre": "Dr. Felipe Carrasco",
+    "especialidad": "Ortodoncia",
+    "box": 2,
+    "color_hex": "#E8734A",
+    "email": "f.carrasco@clinicasonrisa.cl",
+    "horario_semanal": {
+      "lunes":    { "inicio": "09:00", "fin": "18:00" },
+      "martes":   { "inicio": "09:00", "fin": "18:00" },
+      "miercoles":{ "inicio": "09:00", "fin": "18:00" },
+      "jueves":   { "inicio": "09:00", "fin": "18:00" },
+      "viernes":  { "inicio": "09:00", "fin": "17:00" },
+      "sabado":   null
+    },
+    "servicios_ids": ["srv-03", "srv-10"]
+  },
+  {
+    "id": "prof-3",
+    "nombre": "Dra. Valentina Soto",
+    "especialidad": "Endodoncia",
+    "box": 3,
+    "color_hex": "#6BBF59",
+    "email": "v.soto@clinicasonrisa.cl",
+    "horario_semanal": {
+      "lunes":    { "inicio": "09:00", "fin": "18:00" },
+      "martes":   { "inicio": "09:00", "fin": "18:00" },
+      "miercoles":{ "inicio": "09:00", "fin": "18:00" },
+      "jueves":   { "inicio": "10:00", "fin": "18:00" },
+      "viernes":  { "inicio": "09:00", "fin": "18:00" },
+      "sabado":   { "inicio": "09:00", "fin": "13:00" }
+    },
+    "servicios_ids": ["srv-04", "srv-06", "srv-09", "srv-10"]
+  }
+]

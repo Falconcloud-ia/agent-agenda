@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node generate-historial.mjs)",
+      "Bash(node -e \":*)"
+    ],
+    "additionalDirectories": [
+      "/home/falcon/Documentos/claude/automatizaciones/agendamientos/clinica-agendamiento/src"
+    ]
+  }
+}

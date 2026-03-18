@@ -1,0 +1,688 @@
+import { useState, useEffect, useRef } from "react";
+import { getCitasHoy, getCitas, getMetricas, getProfesionales } from "./services/dataService.js";
+
+const CLINIC = {
+  name: "Clínica Dental Sonrisa",
+  address: "Av. O'Higgins 520, Chillán",
+  phone: "+56 42 221 3456",
+  hours: "Lun-Vie 9:00 - 18:00 | Sáb 9:00 - 13:00",
+  professionals: [
+    { id: 1, name: "Dra. Catalina Muñoz", specialty: "Odontología General", color: "#4A90D9" },
+    { id: 2, name: "Dr. Felipe Carrasco", specialty: "Ortodoncia", color: "#E8734A" },
+    { id: 3, name: "Dra. Valentina Soto", specialty: "Endodoncia", color: "#6BBF59" },
+  ],
+  services: [
+    { name: "Limpieza dental", duration: 30, price: 25000 },
+    { name: "Blanqueamiento", duration: 60, price: 120000 },
+    { name: "Control ortodoncia", duration: 20, price: 15000 },
+    { name: "Endodoncia", duration: 90, price: 180000 },
+    { name: "Extracción simple", duration: 30, price: 35000 },
+    { name: "Urgencia dental", duration: 30, price: 30000 },
+  ],
+};
+
+const TODAY = new Date("2026-03-18T00:00:00");
+const DAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+const MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+function generateAppointments() {
+  const names = [
+    "María González", "Pedro Sepúlveda", "Ana Riquelme", "Carlos Fuentes",
+    "Francisca Morales", "Roberto Henríquez", "Camila Vega", "Diego Contreras",
+    "Valentina Bustos", "Andrés Parra", "Javiera Muñoz", "Tomás Espinoza",
+    "Constanza Lagos", "Matías Figueroa", "Isidora Navarrete", "Sebastián Araya"
+  ];
+  const statuses = ["confirmed", "pending", "completed", "no-show"];
+  const apps = [];
+  for (let d = -2; d <= 5; d++) {
+    const date = new Date(TODAY);
+    date.setDate(date.getDate() + d);
+    if (date.getDay() === 0) continue;
+    const maxSlots = date.getDay() === 6 ? 6 : 12;
+    const numApps = Math.floor(Math.random() * 4) + (d <= 0 ? 6 : 3);
+    for (let i = 0; i < Math.min(numApps, maxSlots); i++) {
+      const hour = 9 + Math.floor(Math.random() * (date.getDay() === 6 ? 4 : 8));
+      const mins = Math.random() > 0.5 ? 30 : 0;
+      const prof = CLINIC.professionals[Math.floor(Math.random() * 3)];
+      const svc = CLINIC.services[Math.floor(Math.random() * CLINIC.services.length)];
+      const status = d < 0 ? (Math.random() > 0.15 ? "completed" : "no-show") :
+                     d === 0 ? statuses[Math.floor(Math.random() * 4)] :
+                     Math.random() > 0.3 ? "confirmed" : "pending";
+      apps.push({
+        id: `app-${d}-${i}`,
+        patient: names[Math.floor(Math.random() * names.length)],
+        phone: `+569${Math.floor(10000000 + Math.random() * 89999999)}`,
+        professional: prof,
+        service: svc,
+        date: new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, mins),
+        status,
+      });
+    }
+  }
+  return apps.sort((a, b) => a.date - b.date);
+}
+
+const APPOINTMENTS = generateAppointments();
+
+const WSP_FLOW = [
+  { from: "patient", text: "Hola, quiero pedir una hora para limpieza dental", delay: 0 },
+  { from: "bot", text: "¡Hola! 😊 Soy el asistente virtual de Clínica Dental Sonrisa. Con gusto te ayudo a agendar tu limpieza dental.\n\n¿Con qué profesional prefieres atenderte?\n\n1️⃣ Dra. Catalina Muñoz\n2️⃣ Dr. Felipe Carrasco\n3️⃣ Dra. Valentina Soto\n\nO escribe *cualquiera* si no tienes preferencia.", delay: 1200 },
+  { from: "patient", text: "Con la Dra. Muñoz", delay: 2000 },
+  { from: "bot", text: "Perfecto, Dra. Catalina Muñoz 👩‍⚕️\n\nEstos son los horarios disponibles más próximos:\n\n📅 *Miércoles 18 de Marzo*\n• 10:00 hrs\n• 15:30 hrs\n\n📅 *Jueves 19 de Marzo*\n• 09:00 hrs\n• 11:30 hrs\n• 16:00 hrs\n\n¿Cuál prefieres?", delay: 1500 },
+  { from: "patient", text: "El jueves a las 11:30", delay: 2500 },
+  { from: "bot", text: "Excelente elección ✅\n\nPara confirmar tu cita necesito:\n\n• Tu nombre completo\n• Tu RUT", delay: 1200 },
+  { from: "patient", text: "Francisca Morales, 18.456.789-2", delay: 2000 },
+  { from: "bot", text: "¡Listo, Francisca! Tu cita ha sido agendada:\n\n🦷 *Limpieza dental*\n👩‍⚕️ Dra. Catalina Muñoz\n📅 Jueves 19 de Marzo\n🕐 11:30 hrs\n📍 Av. O'Higgins 520, Chillán\n\n💰 Valor: $25.000\n\nTe enviaremos un recordatorio 24 hrs antes. Si necesitas reagendar, escribe *cambiar cita*.\n\n¡Te esperamos! 😊", delay: 1800 },
+  { from: "system", text: "✅ Evento creado en Google Calendar\n📧 Email de confirmación enviado\n📋 Ficha paciente actualizada", delay: 800 },
+];
+
+const VOICE_TRANSCRIPT = [
+  { speaker: "ai", text: "Clínica Dental Sonrisa, buenas tardes. Habla con Sofía, su asistente virtual. ¿En qué puedo ayudarle?", delay: 0 },
+  { speaker: "patient", text: "Hola, necesito agendar una hora para mi hijo, tiene dolor de muelas.", delay: 2000 },
+  { speaker: "ai", text: "Entiendo, lamento que su hijo tenga dolor. Para una urgencia dental le puedo ofrecer hora hoy. ¿Cuál es el nombre de su hijo y su edad?", delay: 1500 },
+  { speaker: "patient", text: "Tomás Espinoza, tiene 12 años.", delay: 2000 },
+  { speaker: "ai", text: "Perfecto. Para Tomás tengo disponible hoy a las 4 de la tarde con la Doctora Catalina Muñoz, o mañana a las 9 de la mañana con la Doctora Valentina Soto. ¿Cuál le acomoda más?", delay: 1800 },
+  { speaker: "patient", text: "Hoy a las 4 por favor.", delay: 1500 },
+  { speaker: "ai", text: "Listo. Le agendo a Tomás Espinoza hoy a las 4 de la tarde con la Doctora Muñoz. Son 30 mil pesos la consulta de urgencia. ¿Me confirma un correo para enviarle los datos?", delay: 2000 },
+  { speaker: "patient", text: "Si, es tespinoza@gmail.com", delay: 1500 },
+  { speaker: "ai", text: "Perfecto. Ya le envié la confirmación al correo. Recuerde traer los documentos de Tomás. Que se mejore pronto. ¡Hasta luego!", delay: 1500 },
+];
+
+const StatusBadge = ({ status }) => {
+  const map = {
+    confirmed:   { bg: "#E8F5E9", color: "#2E7D32", label: "Confirmada" },
+    pending:     { bg: "#FFF3E0", color: "#E65100", label: "Pendiente" },
+    completed:   { bg: "#E3F2FD", color: "#1565C0", label: "Atendida" },
+    "no-show":   { bg: "#FFEBEE", color: "#C62828", label: "No asistió" },
+    cancelled:   { bg: "#F3E5F5", color: "#6A1B9A", label: "Cancelada" },
+    rescheduled: { bg: "#FFF8E1", color: "#F57F17", label: "Reagendada" },
+  };
+  const s = map[status] || { bg: "#F5F3F0", color: "#8A8680", label: status };
+  return (
+    <span style={{ background: s.bg, color: s.color, padding: "2px 10px", borderRadius: 20, fontSize: 11, fontWeight: 600, letterSpacing: 0.3 }}>
+      {s.label}
+    </span>
+  );
+};
+
+function Dashboard({ onNavigate }) {
+  const todayApps = APPOINTMENTS.filter(a => a.date.toDateString() === TODAY.toDateString());
+  const confirmed = todayApps.filter(a => a.status === "confirmed").length;
+  const pending = todayApps.filter(a => a.status === "pending").length;
+  const completed = todayApps.filter(a => a.status === "completed").length;
+  const noShows = todayApps.filter(a => a.status === "no-show").length;
+  const weekApps = APPOINTMENTS.filter(a => a.date >= TODAY);
+  const weekRevenue = weekApps.filter(a => a.status !== "no-show").reduce((s, a) => s + a.service.price, 0);
+
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 28 }}>
+        {[
+          { label: "Citas hoy", value: todayApps.length, sub: `${confirmed} confirmadas`, icon: "📅", accent: "#4A90D9" },
+          { label: "Pendientes", value: pending, sub: "Requieren confirmación", icon: "⏳", accent: "#E8734A" },
+          { label: "No-shows (hoy)", value: noShows, sub: `$${(noShows * 30000).toLocaleString("es-CL")} perdidos`, icon: "❌", accent: "#C62828" },
+          { label: "Ingreso proyectado", value: `$${Math.round(weekRevenue / 1000)}k`, sub: "Próximos 5 días", icon: "💰", accent: "#6BBF59" },
+        ].map((card, i) => (
+          <div key={i} style={{
+            background: "#fff", borderRadius: 14, padding: "20px 18px", border: "1px solid #E8E5E0",
+            position: "relative", overflow: "hidden"
+          }}>
+            <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: card.accent }} />
+            <div style={{ fontSize: 13, color: "#8A8680", marginBottom: 6, fontWeight: 500 }}>{card.icon} {card.label}</div>
+            <div style={{ fontSize: 28, fontWeight: 700, color: "#2C2A26", letterSpacing: -1 }}>{card.value}</div>
+            <div style={{ fontSize: 11, color: "#A8A49E", marginTop: 4 }}>{card.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 20 }}>
+        <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E8E5E0", overflow: "hidden" }}>
+          <div style={{ padding: "16px 20px", borderBottom: "1px solid #E8E5E0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontWeight: 700, fontSize: 15, color: "#2C2A26" }}>Agenda de hoy — {DAYS[TODAY.getDay()]} {TODAY.getDate()} {MONTHS[TODAY.getMonth()]}</span>
+            <span style={{ fontSize: 12, color: "#A8A49E" }}>{todayApps.length} citas</span>
+          </div>
+          <div style={{ maxHeight: 380, overflowY: "auto" }}>
+            {todayApps.map((app, i) => (
+              <div key={i} style={{
+                padding: "12px 20px", borderBottom: "1px solid #F3F1EE",
+                display: "grid", gridTemplateColumns: "70px 1fr 150px 100px", alignItems: "center", gap: 12,
+                transition: "background 0.15s", cursor: "default"
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = "#FAFAF8"}
+              onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+                <span style={{ fontSize: 14, fontWeight: 600, color: "#2C2A26", fontVariantNumeric: "tabular-nums" }}>
+                  {app.date.getHours().toString().padStart(2, "0")}:{app.date.getMinutes().toString().padStart(2, "0")}
+                </span>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "#2C2A26" }}>{app.patient}</div>
+                  <div style={{ fontSize: 11, color: "#A8A49E" }}>{app.service.name} · {app.service.duration} min</div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: app.professional.color }} />
+                  <span style={{ fontSize: 11, color: "#6B6860" }}>{app.professional.name.split(" ").slice(0, 2).join(" ")}</span>
+                </div>
+                <div style={{ textAlign: "right" }}><StatusBadge status={app.status} /></div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E8E5E0", padding: 20 }}>
+            <div style={{ fontWeight: 700, fontSize: 14, color: "#2C2A26", marginBottom: 14 }}>Canales activos</div>
+            {[
+              { name: "WhatsApp Bot", status: "online", msgs: "47 conversaciones hoy", icon: "💬" },
+              { name: "Agente de Voz IA", status: "online", msgs: "12 llamadas hoy", icon: "📞" },
+              { name: "Google Calendar", status: "synced", msgs: "Sincronizado", icon: "📅" },
+              { name: "Email confirmación", status: "online", msgs: "38 enviados hoy", icon: "📧" },
+            ].map((ch, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: i < 3 ? "1px solid #F3F1EE" : "none" }}>
+                <span style={{ fontSize: 18 }}>{ch.icon}</span>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: "#2C2A26" }}>{ch.name}</div>
+                  <div style={{ fontSize: 10, color: "#A8A49E" }}>{ch.msgs}</div>
+                </div>
+                <div style={{ width: 8, height: 8, borderRadius: "50%", background: ch.status === "synced" ? "#4A90D9" : "#4CAF50" }} />
+              </div>
+            ))}
+          </div>
+
+          <div style={{
+            background: "linear-gradient(135deg, #1A3A2A 0%, #2C5A40 100%)", borderRadius: 14, padding: 20, color: "#fff", cursor: "pointer",
+            transition: "transform 0.2s, box-shadow 0.2s"
+          }}
+          onClick={() => onNavigate("whatsapp")}
+          onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 8px 24px rgba(0,0,0,0.15)"; }}
+          onMouseLeave={e => { e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "none"; }}>
+            <div style={{ fontSize: 24, marginBottom: 8 }}>💬</div>
+            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>Ver Demo WhatsApp</div>
+            <div style={{ fontSize: 11, opacity: 0.7 }}>Simula una conversación real de agendamiento</div>
+          </div>
+
+          <div style={{
+            background: "linear-gradient(135deg, #2A1A3A 0%, #4A2C6A 100%)", borderRadius: 14, padding: 20, color: "#fff", cursor: "pointer",
+            transition: "transform 0.2s, box-shadow 0.2s"
+          }}
+          onClick={() => onNavigate("voice")}
+          onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 8px 24px rgba(0,0,0,0.15)"; }}
+          onMouseLeave={e => { e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "none"; }}>
+            <div style={{ fontSize: 24, marginBottom: 8 }}>📞</div>
+            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>Ver Demo Voz IA</div>
+            <div style={{ fontSize: 11, opacity: 0.7 }}>Simula una llamada con agente de voz</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WhatsAppDemo({ onBack }) {
+  const [messages, setMessages] = useState([]);
+  const [step, setStep] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [calendarEvent, setCalendarEvent] = useState(null);
+  const chatRef = useRef(null);
+
+  const startDemo = () => {
+    setMessages([]);
+    setStep(0);
+    setRunning(true);
+    setCalendarEvent(null);
+  };
+
+  useEffect(() => {
+    if (!running || step >= WSP_FLOW.length) {
+      if (step >= WSP_FLOW.length) setRunning(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      const msg = WSP_FLOW[step];
+      setMessages(prev => [...prev, { ...msg, time: new Date() }]);
+      if (msg.from === "system") {
+        setCalendarEvent({
+          title: "Limpieza dental - Francisca Morales",
+          date: "Jue 19 Mar 2026",
+          time: "11:30",
+          prof: "Dra. Catalina Muñoz"
+        });
+      }
+      setStep(s => s + 1);
+    }, step === 0 ? 500 : WSP_FLOW[step].delay);
+    return () => clearTimeout(timer);
+  }, [running, step]);
+
+  useEffect(() => {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+  }, [messages]);
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "380px 1fr", gap: 20, height: "calc(100vh - 180px)", minHeight: 500 }}>
+      {/* WhatsApp Phone */}
+      <div style={{ background: "#111B21", borderRadius: 24, overflow: "hidden", display: "flex", flexDirection: "column", boxShadow: "0 12px 40px rgba(0,0,0,0.2)" }}>
+        {/* Header */}
+        <div style={{ background: "#1F2C34", padding: "14px 16px", display: "flex", alignItems: "center", gap: 12 }}>
+          <button onClick={onBack} style={{ background: "none", border: "none", color: "#8696A0", cursor: "pointer", fontSize: 18, padding: 0 }}>←</button>
+          <div style={{ width: 36, height: 36, borderRadius: "50%", background: "#6BBF59", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>🦷</div>
+          <div style={{ flex: 1 }}>
+            <div style={{ color: "#E9EDEF", fontSize: 14, fontWeight: 600 }}>Clínica Dental Sonrisa</div>
+            <div style={{ color: "#8696A0", fontSize: 11 }}>en línea</div>
+          </div>
+          <span style={{ color: "#8696A0", fontSize: 11, background: "#2A3942", padding: "2px 8px", borderRadius: 10 }}>DEMO</span>
+        </div>
+
+        {/* Chat area */}
+        <div ref={chatRef} style={{
+          flex: 1, overflowY: "auto", padding: "16px 12px",
+          backgroundImage: "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"400\"><rect fill=\"%23080F14\" width=\"400\" height=\"400\"/><circle cx=\"20\" cy=\"20\" r=\"1\" fill=\"%231A2530\" opacity=\"0.5\"/><circle cx=\"60\" cy=\"45\" r=\"0.8\" fill=\"%231A2530\" opacity=\"0.3\"/></svg>')",
+          display: "flex", flexDirection: "column", gap: 6
+        }}>
+          {messages.map((msg, i) => {
+            if (msg.from === "system") {
+              return (
+                <div key={i} style={{
+                  alignSelf: "center", background: "#1D2B36", borderRadius: 8,
+                  padding: "6px 14px", fontSize: 11, color: "#8696A0", maxWidth: 280, textAlign: "center",
+                  animation: "fadeIn 0.3s ease"
+                }}>
+                  {msg.text}
+                </div>
+              );
+            }
+            const isPatient = msg.from === "patient";
+            return (
+              <div key={i} style={{
+                alignSelf: isPatient ? "flex-end" : "flex-start",
+                maxWidth: "85%", animation: "slideUp 0.3s ease"
+              }}>
+                <div style={{
+                  background: isPatient ? "#005C4B" : "#1F2C34",
+                  color: "#E9EDEF", borderRadius: isPatient ? "12px 12px 4px 12px" : "12px 12px 12px 4px",
+                  padding: "8px 12px", fontSize: 13, lineHeight: 1.45, whiteSpace: "pre-line"
+                }}>
+                  {msg.text}
+                  <div style={{ fontSize: 10, color: "#8696A0", textAlign: "right", marginTop: 4 }}>
+                    {new Date().getHours()}:{new Date().getMinutes().toString().padStart(2, "0")}
+                    {isPatient && " ✓✓"}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          {running && step < WSP_FLOW.length && WSP_FLOW[step].from === "bot" && (
+            <div style={{ alignSelf: "flex-start", background: "#1F2C34", borderRadius: 12, padding: "10px 16px" }}>
+              <div style={{ display: "flex", gap: 4 }}>
+                {[0, 1, 2].map(d => (
+                  <div key={d} style={{
+                    width: 6, height: 6, borderRadius: "50%", background: "#8696A0",
+                    animation: `pulse 1s infinite ${d * 0.15}s`
+                  }} />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Input bar */}
+        <div style={{ background: "#1F2C34", padding: "10px 12px", display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ flex: 1, background: "#2A3942", borderRadius: 20, padding: "8px 16px", color: "#8696A0", fontSize: 13 }}>
+            Escribe un mensaje...
+          </div>
+          {!running && (
+            <button onClick={startDemo} style={{
+              background: "#00A884", border: "none", borderRadius: "50%", width: 38, height: 38,
+              display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#fff", fontSize: 14, fontWeight: 700
+            }}>▶</button>
+          )}
+        </div>
+      </div>
+
+      {/* Right panel: n8n flow + calendar */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E8E5E0", padding: 20 }}>
+          <div style={{ fontWeight: 700, fontSize: 15, color: "#2C2A26", marginBottom: 14 }}>⚡ Flujo n8n — Tiempo real</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {[
+              { node: "WhatsApp Trigger", desc: "Recibe mensaje del paciente", active: messages.length >= 1 },
+              { node: "AI Agent (Claude)", desc: "Interpreta intención y extrae datos", active: messages.length >= 2 },
+              { node: "Google Calendar", desc: "Consulta disponibilidad", active: messages.length >= 4 },
+              { node: "Calendar Create", desc: "Crea evento con datos del paciente", active: messages.length >= 7 },
+              { node: "Email Confirmation", desc: "Envía confirmación HTML", active: calendarEvent !== null },
+              { node: "Google Sheets", desc: "Actualiza ficha paciente", active: calendarEvent !== null },
+            ].map((node, i) => (
+              <div key={i} style={{
+                display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderRadius: 10,
+                background: node.active ? "#F0FAF0" : "#FAFAF8", border: `1px solid ${node.active ? "#B8E6B8" : "#E8E5E0"}`,
+                transition: "all 0.4s ease"
+              }}>
+                <div style={{
+                  width: 10, height: 10, borderRadius: "50%",
+                  background: node.active ? "#4CAF50" : "#D0CCC6",
+                  boxShadow: node.active ? "0 0 8px rgba(76,175,80,0.4)" : "none",
+                  transition: "all 0.4s ease"
+                }} />
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: node.active ? "#2E7D32" : "#8A8680" }}>{node.node}</div>
+                  <div style={{ fontSize: 10, color: node.active ? "#6BBF59" : "#B0ACA6" }}>{node.desc}</div>
+                </div>
+                {node.active && <span style={{ fontSize: 10, color: "#4CAF50", fontWeight: 600 }}>✓</span>}
+                {i < 5 && (
+                  <div style={{ position: "absolute", left: "50%", bottom: -4, color: "#D0CCC6", fontSize: 10 }}></div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Google Calendar preview */}
+        <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E8E5E0", padding: 20, flex: 1 }}>
+          <div style={{ fontWeight: 700, fontSize: 15, color: "#2C2A26", marginBottom: 14 }}>📅 Google Calendar</div>
+          {calendarEvent ? (
+            <div style={{
+              background: "#E8F5E9", border: "1px solid #C8E6C9", borderRadius: 10, padding: 16,
+              animation: "fadeIn 0.5s ease"
+            }}>
+              <div style={{ fontSize: 11, color: "#4CAF50", fontWeight: 600, marginBottom: 6 }}>✅ NUEVO EVENTO CREADO</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "#2C2A26", marginBottom: 8 }}>{calendarEvent.title}</div>
+              <div style={{ fontSize: 12, color: "#6B6860", lineHeight: 1.8 }}>
+                📅 {calendarEvent.date}<br />
+                🕐 {calendarEvent.time} hrs (30 min)<br />
+                👩‍⚕️ {calendarEvent.prof}<br />
+                📍 Av. O'Higgins 520, Chillán
+              </div>
+            </div>
+          ) : (
+            <div style={{ color: "#B0ACA6", fontSize: 13, textAlign: "center", padding: 30 }}>
+              Esperando agendamiento...<br />
+              <span style={{ fontSize: 11 }}>Inicia el demo para ver la sincronización</span>
+            </div>
+          )}
+
+          {!running && messages.length === 0 && (
+            <button onClick={startDemo} style={{
+              marginTop: 16, width: "100%", padding: "12px", background: "#2C2A26", color: "#fff",
+              border: "none", borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: "pointer",
+              transition: "background 0.2s"
+            }}
+            onMouseEnter={e => e.currentTarget.style.background = "#4A4840"}
+            onMouseLeave={e => e.currentTarget.style.background = "#2C2A26"}>
+              ▶ Iniciar Demo WhatsApp
+            </button>
+          )}
+          {!running && messages.length > 0 && (
+            <button onClick={startDemo} style={{
+              marginTop: 16, width: "100%", padding: "12px", background: "#E8E5E0", color: "#2C2A26",
+              border: "none", borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: "pointer"
+            }}>
+              ↻ Repetir Demo
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function VoiceDemo({ onBack }) {
+  const [lines, setLines] = useState([]);
+  const [step, setStep] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [callTime, setCallTime] = useState(0);
+  const [callStatus, setCallStatus] = useState("idle");
+  const chatRef = useRef(null);
+
+  const startCall = () => {
+    setLines([]);
+    setStep(0);
+    setRunning(true);
+    setCallTime(0);
+    setCallStatus("connecting");
+    setTimeout(() => setCallStatus("active"), 1500);
+  };
+
+  useEffect(() => {
+    if (callStatus !== "active") return;
+    const t = setInterval(() => setCallTime(s => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [callStatus]);
+
+  useEffect(() => {
+    if (!running || step >= VOICE_TRANSCRIPT.length || callStatus !== "active") return;
+    const timer = setTimeout(() => {
+      setLines(prev => [...prev, VOICE_TRANSCRIPT[step]]);
+      setStep(s => s + 1);
+      if (step === VOICE_TRANSCRIPT.length - 1) {
+        setTimeout(() => { setCallStatus("ended"); setRunning(false); }, 2000);
+      }
+    }, step === 0 ? 1000 : VOICE_TRANSCRIPT[step].delay);
+    return () => clearTimeout(timer);
+  }, [running, step, callStatus]);
+
+  useEffect(() => {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+  }, [lines]);
+
+  const fmtTime = s => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: 20, height: "calc(100vh - 180px)", minHeight: 500 }}>
+      {/* Phone call UI */}
+      <div style={{
+        background: "linear-gradient(180deg, #1A0A2E 0%, #2D1458 50%, #1A0A2E 100%)",
+        borderRadius: 24, overflow: "hidden", display: "flex", flexDirection: "column", alignItems: "center",
+        padding: "40px 24px", boxShadow: "0 12px 40px rgba(0,0,0,0.3)", position: "relative"
+      }}>
+        {/* Pulsing circle when active */}
+        {callStatus === "active" && (
+          <div style={{
+            position: "absolute", top: 80, width: 140, height: 140, borderRadius: "50%",
+            border: "2px solid rgba(139,92,246,0.3)", animation: "pulseRing 2s infinite"
+          }} />
+        )}
+
+        <div style={{
+          width: 100, height: 100, borderRadius: "50%",
+          background: callStatus === "active" ? "linear-gradient(135deg, #8B5CF6, #EC4899)" : "#3A2060",
+          display: "flex", alignItems: "center", justifyContent: "center", fontSize: 40, marginBottom: 20,
+          transition: "all 0.5s ease",
+          boxShadow: callStatus === "active" ? "0 0 40px rgba(139,92,246,0.4)" : "none"
+        }}>
+          🦷
+        </div>
+
+        <div style={{ color: "#E9EDEF", fontSize: 18, fontWeight: 700, marginBottom: 4, textAlign: "center" }}>Clínica Dental Sonrisa</div>
+        <div style={{ color: "#8696A0", fontSize: 13, marginBottom: 24 }}>+56 42 221 3456</div>
+
+        <div style={{
+          color: callStatus === "active" ? "#8B5CF6" : callStatus === "ended" ? "#EF4444" : "#8696A0",
+          fontSize: 14, fontWeight: 600, marginBottom: 8, transition: "color 0.3s"
+        }}>
+          {callStatus === "idle" ? "Listo para llamar" :
+           callStatus === "connecting" ? "Conectando..." :
+           callStatus === "active" ? `En llamada · ${fmtTime(callTime)}` :
+           `Llamada finalizada · ${fmtTime(callTime)}`}
+        </div>
+
+        {/* Waveform when active */}
+        {callStatus === "active" && (
+          <div style={{ display: "flex", gap: 3, alignItems: "center", height: 40, marginBottom: 20 }}>
+            {Array.from({ length: 20 }, (_, i) => (
+              <div key={i} style={{
+                width: 3, borderRadius: 2, background: "linear-gradient(180deg, #8B5CF6, #EC4899)",
+                animation: `waveBar 0.8s infinite ${i * 0.05}s alternate`,
+                height: `${8 + Math.random() * 24}px`
+              }} />
+            ))}
+          </div>
+        )}
+
+        <div style={{ flex: 1 }} />
+
+        {callStatus === "idle" || callStatus === "ended" ? (
+          <button onClick={startCall} style={{
+            width: 64, height: 64, borderRadius: "50%", border: "none",
+            background: "linear-gradient(135deg, #22C55E, #16A34A)", color: "#fff",
+            fontSize: 24, cursor: "pointer", boxShadow: "0 4px 20px rgba(34,197,94,0.4)",
+            transition: "transform 0.2s"
+          }}
+          onMouseEnter={e => e.currentTarget.style.transform = "scale(1.1)"}
+          onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
+            📞
+          </button>
+        ) : (
+          <div style={{
+            width: 64, height: 64, borderRadius: "50%",
+            background: "rgba(139,92,246,0.2)", border: "2px solid rgba(139,92,246,0.4)",
+            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20
+          }}>
+            🎤
+          </div>
+        )}
+        <div style={{ color: "#8696A0", fontSize: 11, marginTop: 12 }}>
+          {callStatus === "idle" || callStatus === "ended" ? "Toca para llamar" : "Agente IA activo"}
+        </div>
+      </div>
+
+      {/* Right panel: transcript + flow */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E8E5E0", flex: 1, display: "flex", flexDirection: "column" }}>
+          <div style={{ padding: "16px 20px", borderBottom: "1px solid #E8E5E0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontWeight: 700, fontSize: 15, color: "#2C2A26" }}>🎙️ Transcripción en tiempo real</span>
+            <span style={{ fontSize: 11, color: "#A8A49E", background: "#F5F3F0", padding: "3px 10px", borderRadius: 10 }}>ElevenLabs + n8n</span>
+          </div>
+          <div ref={chatRef} style={{ flex: 1, overflowY: "auto", padding: "16px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
+            {lines.length === 0 && callStatus === "idle" && (
+              <div style={{ color: "#B0ACA6", fontSize: 13, textAlign: "center", padding: 40 }}>
+                Presiona el botón verde para iniciar la llamada simulada
+              </div>
+            )}
+            {callStatus === "connecting" && (
+              <div style={{ color: "#8B5CF6", fontSize: 13, textAlign: "center", padding: 20, animation: "fadeIn 0.5s" }}>
+                📡 Conectando con agente de voz IA...
+              </div>
+            )}
+            {lines.map((line, i) => (
+              <div key={i} style={{
+                display: "flex", gap: 10, animation: "slideUp 0.3s ease",
+                flexDirection: line.speaker === "patient" ? "row-reverse" : "row"
+              }}>
+                <div style={{
+                  width: 32, height: 32, borderRadius: "50%", flexShrink: 0,
+                  background: line.speaker === "ai" ? "linear-gradient(135deg, #8B5CF6, #EC4899)" : "#E8E5E0",
+                  display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14
+                }}>
+                  {line.speaker === "ai" ? "🤖" : "👤"}
+                </div>
+                <div style={{
+                  background: line.speaker === "ai" ? "#F8F5FF" : "#F5F3F0",
+                  border: `1px solid ${line.speaker === "ai" ? "#E8DFFF" : "#E8E5E0"}`,
+                  borderRadius: 12, padding: "10px 14px", maxWidth: "75%"
+                }}>
+                  <div style={{ fontSize: 10, fontWeight: 600, color: line.speaker === "ai" ? "#7C3AED" : "#8A8680", marginBottom: 4 }}>
+                    {line.speaker === "ai" ? "Sofía (IA)" : "Paciente"}
+                  </div>
+                  <div style={{ fontSize: 13, color: "#2C2A26", lineHeight: 1.5 }}>{line.text}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* n8n actions log */}
+        <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E8E5E0", padding: 16 }}>
+          <div style={{ fontWeight: 700, fontSize: 13, color: "#2C2A26", marginBottom: 10 }}>⚡ Acciones del sistema</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {[
+              { label: "Webhook recibido", active: lines.length >= 1 },
+              { label: "Intent: urgencia dental", active: lines.length >= 2 },
+              { label: "Calendar: check slots", active: lines.length >= 3 },
+              { label: "Slots ofrecidos", active: lines.length >= 5 },
+              { label: "Calendar: crear evento", active: lines.length >= 7 },
+              { label: "Email enviado", active: lines.length >= 9 },
+            ].map((a, i) => (
+              <span key={i} style={{
+                padding: "4px 10px", borderRadius: 8, fontSize: 11, fontWeight: 500,
+                background: a.active ? "#F0FAF0" : "#F5F3F0",
+                color: a.active ? "#2E7D32" : "#B0ACA6",
+                border: `1px solid ${a.active ? "#C8E6C9" : "#E8E5E0"}`,
+                transition: "all 0.4s ease"
+              }}>
+                {a.active ? "✓ " : ""}{a.label}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  const [view, setView] = useState("dashboard");
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "#F5F3F0",
+      fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif"
+    }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #D0CCC6; border-radius: 10px; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+        @keyframes pulseRing { 0% { transform: scale(0.9); opacity: 0.5; } 100% { transform: scale(1.3); opacity: 0; } }
+        @keyframes waveBar { from { height: 4px; } to { height: 28px; } }
+      `}</style>
+
+      {/* Header */}
+      <div style={{
+        background: "#fff", borderBottom: "1px solid #E8E5E0",
+        padding: "14px 32px", display: "flex", alignItems: "center", justifyContent: "space-between"
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 10, background: "#2C2A26", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 16 }}>🦷</div>
+          <div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: "#2C2A26", letterSpacing: -0.3 }}>{CLINIC.name}</div>
+            <div style={{ fontSize: 11, color: "#A8A49E" }}>{CLINIC.address} · {CLINIC.hours}</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {[
+            { id: "dashboard", label: "Dashboard", icon: "📊" },
+            { id: "whatsapp", label: "WhatsApp", icon: "💬" },
+            { id: "voice", label: "Voz IA", icon: "📞" },
+          ].map(tab => (
+            <button key={tab.id} onClick={() => setView(tab.id)} style={{
+              padding: "8px 16px", borderRadius: 10, border: "1px solid",
+              borderColor: view === tab.id ? "#2C2A26" : "#E8E5E0",
+              background: view === tab.id ? "#2C2A26" : "#fff",
+              color: view === tab.id ? "#fff" : "#6B6860",
+              fontSize: 12, fontWeight: 600, cursor: "pointer",
+              transition: "all 0.2s", display: "flex", alignItems: "center", gap: 6
+            }}>
+              {tab.icon} {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Content */}
+      <div style={{ padding: "24px 32px", maxWidth: 1200, margin: "0 auto" }}>
+        {view === "dashboard" && <Dashboard onNavigate={setView} />}
+        {view === "whatsapp" && <WhatsAppDemo onBack={() => setView("dashboard")} />}
+        {view === "voice" && <VoiceDemo onBack={() => setView("dashboard")} />}
+      </div>
+
+      {/* Footer */}
+      <div style={{
+        textAlign: "center", padding: "16px", color: "#B0ACA6", fontSize: 11,
+        borderTop: "1px solid #E8E5E0", background: "#fff"
+      }}>
+        Demo de automatización · Powered by n8n + Google Calendar + WhatsApp Cloud API + ElevenLabs
+      </div>
+    </div>
+  );
+}
