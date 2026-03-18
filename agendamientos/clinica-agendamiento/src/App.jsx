@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { getCitasHoy, getCitas, getMetricas, getProfesionales } from "./services/dataService.js";
+import CalendarView from "./CalendarView.jsx";
+import { initGoogleCalendar, signIn, isSignedIn, createEvent, citaToGCalEvent } from "./services/googleCalendar.js";
+import { isGoogleConfigured } from "./config/google.js";
 
 const CLINIC = {
   name: "Clínica Dental Sonrisa",
@@ -25,44 +28,6 @@ const TODAY = new Date("2026-03-18T00:00:00");
 const DAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 const MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
-function generateAppointments() {
-  const names = [
-    "María González", "Pedro Sepúlveda", "Ana Riquelme", "Carlos Fuentes",
-    "Francisca Morales", "Roberto Henríquez", "Camila Vega", "Diego Contreras",
-    "Valentina Bustos", "Andrés Parra", "Javiera Muñoz", "Tomás Espinoza",
-    "Constanza Lagos", "Matías Figueroa", "Isidora Navarrete", "Sebastián Araya"
-  ];
-  const statuses = ["confirmed", "pending", "completed", "no-show"];
-  const apps = [];
-  for (let d = -2; d <= 5; d++) {
-    const date = new Date(TODAY);
-    date.setDate(date.getDate() + d);
-    if (date.getDay() === 0) continue;
-    const maxSlots = date.getDay() === 6 ? 6 : 12;
-    const numApps = Math.floor(Math.random() * 4) + (d <= 0 ? 6 : 3);
-    for (let i = 0; i < Math.min(numApps, maxSlots); i++) {
-      const hour = 9 + Math.floor(Math.random() * (date.getDay() === 6 ? 4 : 8));
-      const mins = Math.random() > 0.5 ? 30 : 0;
-      const prof = CLINIC.professionals[Math.floor(Math.random() * 3)];
-      const svc = CLINIC.services[Math.floor(Math.random() * CLINIC.services.length)];
-      const status = d < 0 ? (Math.random() > 0.15 ? "completed" : "no-show") :
-                     d === 0 ? statuses[Math.floor(Math.random() * 4)] :
-                     Math.random() > 0.3 ? "confirmed" : "pending";
-      apps.push({
-        id: `app-${d}-${i}`,
-        patient: names[Math.floor(Math.random() * names.length)],
-        phone: `+569${Math.floor(10000000 + Math.random() * 89999999)}`,
-        professional: prof,
-        service: svc,
-        date: new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, mins),
-        status,
-      });
-    }
-  }
-  return apps.sort((a, b) => a.date - b.date);
-}
-
-const APPOINTMENTS = generateAppointments();
 
 const WSP_FLOW = [
   { from: "patient", text: "Hola, quiero pedir una hora para limpieza dental", delay: 0 },
@@ -357,6 +322,8 @@ function WhatsAppDemo({ onBack }) {
   const [step, setStep] = useState(0);
   const [running, setRunning] = useState(false);
   const [calendarEvent, setCalendarEvent] = useState(null);
+  const [gcalState, setGcalState] = useState("idle"); // idle|loading|success|error
+  const [gcalResult, setGcalResult] = useState(null);
   const chatRef = useRef(null);
 
   const startDemo = () => {
@@ -364,6 +331,39 @@ function WhatsAppDemo({ onBack }) {
     setStep(0);
     setRunning(true);
     setCalendarEvent(null);
+    setGcalState("idle");
+    setGcalResult(null);
+  };
+
+  // Datos de la cita simulada en el demo WhatsApp
+  const DEMO_BOOKING = {
+    cita: { id: "demo-wsp-001", fecha: "2026-03-19", hora_inicio: "11:30", hora_fin: "12:00",
+            profesional_id: "prof-1", servicio_id: "srv-01", canal_agendamiento: "whatsapp" },
+    paciente: { nombre: "Francisca", apellido: "Morales Henríquez", rut: "18.456.789-2",
+                telefono: "+56978901234", email: "fmorales@gmail.com", prevision: "Fonasa", isapre_nombre: null },
+    servicio: { nombre: "Limpieza dental", duracion_min: 30, precio_clp: 25000, categoria: "Preventivo" },
+    profesional: { nombre: "Dra. Catalina Muñoz", especialidad: "Odontología General",
+                   box: 1, email: "c.munoz@clinicasonrisa.cl" },
+  };
+
+  const handleCreateGCalEvent = async () => {
+    setGcalState("loading");
+    try {
+      if (isGoogleConfigured()) {
+        await initGoogleCalendar();
+        if (!isSignedIn()) await signIn();
+        const eventData = citaToGCalEvent(DEMO_BOOKING);
+        const result = await createEvent(eventData);
+        setGcalResult(result.htmlLink || null);
+        setGcalState("success");
+      } else {
+        // Sin credenciales: simular éxito para la demo
+        await new Promise(r => setTimeout(r, 1200));
+        setGcalState("demo");
+      }
+    } catch (e) {
+      setGcalState("error");
+    }
   };
 
   useEffect(() => {
@@ -513,17 +513,57 @@ function WhatsAppDemo({ onBack }) {
         <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E8E5E0", padding: 20, flex: 1 }}>
           <div style={{ fontWeight: 700, fontSize: 15, color: "#2C2A26", marginBottom: 14 }}>📅 Google Calendar</div>
           {calendarEvent ? (
-            <div style={{
-              background: "#E8F5E9", border: "1px solid #C8E6C9", borderRadius: 10, padding: 16,
-              animation: "fadeIn 0.5s ease"
-            }}>
-              <div style={{ fontSize: 11, color: "#4CAF50", fontWeight: 600, marginBottom: 6 }}>✅ NUEVO EVENTO CREADO</div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: "#2C2A26", marginBottom: 8 }}>{calendarEvent.title}</div>
-              <div style={{ fontSize: 12, color: "#6B6860", lineHeight: 1.8 }}>
-                📅 {calendarEvent.date}<br />
-                🕐 {calendarEvent.time} hrs (30 min)<br />
-                👩‍⚕️ {calendarEvent.prof}<br />
-                📍 Av. O'Higgins 520, Chillán
+            <div style={{ animation: "fadeIn 0.5s ease" }}>
+              <div style={{ background: "#E8F5E9", border: "1px solid #C8E6C9", borderRadius: 10, padding: 16 }}>
+                <div style={{ fontSize: 11, color: "#4CAF50", fontWeight: 600, marginBottom: 6 }}>✅ EVENTO SIMULADO CREADO</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "#2C2A26", marginBottom: 8 }}>{calendarEvent.title}</div>
+                <div style={{ fontSize: 12, color: "#6B6860", lineHeight: 1.8 }}>
+                  📅 {calendarEvent.date}<br />
+                  🕐 {calendarEvent.time} hrs (30 min)<br />
+                  👩‍⚕️ {calendarEvent.prof}<br />
+                  📍 Av. O'Higgins 520, Chillán
+                </div>
+              </div>
+
+              {/* Botón de creación real en GCal */}
+              <div style={{ marginTop: 12 }}>
+                {gcalState === "idle" && (
+                  <button onClick={handleCreateGCalEvent} style={{
+                    width: "100%", padding: "10px 12px", borderRadius: 10,
+                    background: "#4A90D9", color: "#fff", border: "none",
+                    fontSize: 12, fontWeight: 600, cursor: "pointer",
+                    display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                    transition: "background 0.2s",
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = "#357ABD"}
+                  onMouseLeave={e => e.currentTarget.style.background = "#4A90D9"}>
+                    🗓 Crear cita real en Google Calendar
+                  </button>
+                )}
+                {gcalState === "loading" && (
+                  <div style={{ textAlign: "center", fontSize: 12, color: "#6B6860", padding: "8px 0" }}>
+                    <span style={{ animation: "pulse 1s infinite" }}>⟳</span> Conectando con Google...
+                  </div>
+                )}
+                {(gcalState === "success" || gcalState === "demo") && (
+                  <div style={{ background: "#E8F5E9", borderRadius: 8, padding: "10px 12px",
+                    fontSize: 12, color: "#2E7D32", fontWeight: 600, textAlign: "center" }}>
+                    ✅ {gcalState === "demo" ? "Evento creado en demo (configura .env para cuenta real)" : "Cita creada en tu Google Calendar"}
+                    {gcalResult && (
+                      <a href={gcalResult} target="_blank" rel="noreferrer"
+                        style={{ display: "block", fontSize: 11, color: "#1565C0", marginTop: 4 }}>
+                        Ver en Google Calendar →
+                      </a>
+                    )}
+                  </div>
+                )}
+                {gcalState === "error" && (
+                  <div style={{ background: "#FFEBEE", borderRadius: 8, padding: "8px 12px",
+                    fontSize: 11, color: "#C62828", textAlign: "center" }}>
+                    ❌ Error al conectar con Google Calendar.<br />
+                    <span style={{ opacity: 0.7 }}>Verifica las credenciales en .env</span>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
@@ -787,9 +827,10 @@ export default function App() {
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           {[
-            { id: "dashboard", label: "Dashboard", icon: "📊" },
-            { id: "whatsapp", label: "WhatsApp", icon: "💬" },
-            { id: "voice", label: "Voz IA", icon: "📞" },
+            { id: "dashboard", label: "Dashboard",  icon: "📊" },
+            { id: "calendar",  label: "Calendario",  icon: "📅" },
+            { id: "whatsapp",  label: "WhatsApp",    icon: "💬" },
+            { id: "voice",     label: "Voz IA",      icon: "📞" },
           ].map(tab => (
             <button key={tab.id} onClick={() => setView(tab.id)} style={{
               padding: "8px 16px", borderRadius: 10, border: "1px solid",
@@ -806,10 +847,11 @@ export default function App() {
       </div>
 
       {/* Content */}
-      <div style={{ padding: "24px 32px", maxWidth: 1200, margin: "0 auto" }}>
+      <div style={{ padding: "24px 32px", maxWidth: view === "calendar" ? 1400 : 1200, margin: "0 auto" }}>
         {view === "dashboard" && <Dashboard onNavigate={setView} />}
-        {view === "whatsapp" && <WhatsAppDemo onBack={() => setView("dashboard")} />}
-        {view === "voice" && <VoiceDemo onBack={() => setView("dashboard")} />}
+        {view === "calendar"  && <CalendarView onBack={() => setView("dashboard")} />}
+        {view === "whatsapp"  && <WhatsAppDemo onBack={() => setView("dashboard")} />}
+        {view === "voice"     && <VoiceDemo    onBack={() => setView("dashboard")} />}
       </div>
 
       {/* Footer */}

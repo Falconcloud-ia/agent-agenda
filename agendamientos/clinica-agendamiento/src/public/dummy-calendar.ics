@@ -1,0 +1,455 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Clinica Dental Sonrisa//Demo//ES
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Clínica Dental Sonrisa - Agenda
+X-WR-TIMEZONE:America/Santiago
+BEGIN:VTIMEZONE
+TZID:America/Santiago
+BEGIN:STANDARD
+DTSTART:20260405T000000
+RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SA
+TZOFFSETFROM:-0300
+TZOFFSETTO:-0400
+TZNAME:CLT
+END:STANDARD
+BEGIN:DAYLIGHT
+DTSTART:20260907T000000
+RRULE:FREQ=YEARLY;BYMONTH=9;BYDAY=1SA
+TZOFFSETFROM:-0400
+TZOFFSETTO:-0300
+TZNAME:CLST
+END:DAYLIGHT
+END:VTIMEZONE
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260318T090000
+DTEND;TZID=America/Santiago:20260318T093000
+SUMMARY:Limpieza dental - María González
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56912345678\nRUT: 15.432.876-3\nServicio: Limpieza dental\nValor: $25.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260318-0900-cm@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260318T093000
+DTEND;TZID=America/Santiago:20260318T101500
+SUMMARY:Resina - Pedro Sepúlveda
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56987654321\nRUT: 12.876.543-1\nServicio: Resina/Tapadura\nValor: $45.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260318-0930-cm@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260318T100000
+DTEND;TZID=America/Santiago:20260318T102000
+SUMMARY:Control ortodoncia - Javiera Muñoz
+DESCRIPTION:Profesional: Dr. Felipe Carrasco\nTeléfono: +56934567890\nRUT: 20.345.678-9\nServicio: Control ortodoncia\nValor: $15.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dr. Carrasco
+STATUS:CONFIRMED
+UID:cds-20260318-1000-fc@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260318T103000
+DTEND;TZID=America/Santiago:20260318T120000
+SUMMARY:Endodoncia - Ana Riquelme
+DESCRIPTION:Profesional: Dra. Valentina Soto\nTeléfono: +56945678901\nRUT: 16.789.012-5\nServicio: Endodoncia\nValor: $180.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Soto
+STATUS:CONFIRMED
+UID:cds-20260318-1030-vs@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260318T110000
+DTEND;TZID=America/Santiago:20260318T113000
+SUMMARY:Limpieza dental - Carlos Fuentes
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56956789012\nRUT: 14.567.890-K\nServicio: Limpieza dental\nValor: $25.000\nEstado: Pendiente\nCanal: Presencial
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:TENTATIVE
+UID:cds-20260318-1100-cm2@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260318T150000
+DTEND;TZID=America/Santiago:20260318T160000
+SUMMARY:Blanqueamiento - Francisca Morales
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56967890123\nRUT: 18.456.789-2\nServicio: Blanqueamiento\nValor: $120.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260318-1500-cm3@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260318T160000
+DTEND;TZID=America/Santiago:20260318T163000
+SUMMARY:Urgencia dental - Tomás Espinoza
+DESCRIPTION:Profesional: Dra. Valentina Soto\nTeléfono: +56978901234\nRUT: 21.234.567-8\nServicio: Urgencia dental\nValor: $30.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Soto
+STATUS:CONFIRMED
+UID:cds-20260318-1600-vs2@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260319T090000
+DTEND;TZID=America/Santiago:20260319T093000
+SUMMARY:Radiografía panorámica - Constanza Lagos
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56989012345\nRUT: 19.876.543-6\nServicio: Radiografía panorámica\nValor: $20.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260319-0900-cm@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260319T093000
+DTEND;TZID=America/Santiago:20260319T101500
+SUMMARY:Resina - Diego Contreras
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56990123456\nRUT: 17.654.321-0\nServicio: Resina/Tapadura\nValor: $45.000\nEstado: Pendiente\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:TENTATIVE
+UID:cds-20260319-0930-cm2@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260319T100000
+DTEND;TZID=America/Santiago:20260319T102000
+SUMMARY:Control ortodoncia - Valentina Bustos
+DESCRIPTION:Profesional: Dr. Felipe Carrasco\nTeléfono: +56901234567\nRUT: 20.123.456-7\nServicio: Control ortodoncia\nValor: $15.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dr. Carrasco
+STATUS:CONFIRMED
+UID:cds-20260319-1000-fc@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260319T110000
+DTEND;TZID=America/Santiago:20260319T114500
+SUMMARY:Extracción compleja - Roberto Henríquez
+DESCRIPTION:Profesional: Dra. Valentina Soto\nTeléfono: +56912348765\nRUT: 11.234.567-4\nServicio: Extracción compleja\nValor: $60.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Soto
+STATUS:CONFIRMED
+UID:cds-20260319-1100-vs@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260319T113000
+DTEND;TZID=America/Santiago:20260319T120000
+SUMMARY:Limpieza dental - Camila Vega
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56943218765\nRUT: 19.345.678-1\nServicio: Limpieza dental\nValor: $25.000\nEstado: Confirmada\nCanal: Presencial
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260319-1130-cm3@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260319T150000
+DTEND;TZID=America/Santiago:20260319T153000
+SUMMARY:Extracción simple - Andrés Parra
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56954321876\nRUT: 13.456.789-2\nServicio: Extracción simple\nValor: $35.000\nEstado: Pendiente\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:TENTATIVE
+UID:cds-20260319-1500-cm4@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260319T153000
+DTEND;TZID=America/Santiago:20260319T161500
+SUMMARY:Resina - Matías Figueroa
+DESCRIPTION:Profesional: Dr. Felipe Carrasco\nTeléfono: +56965432187\nRUT: 18.765.432-9\nServicio: Resina/Tapadura\nValor: $45.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dr. Carrasco
+STATUS:CONFIRMED
+UID:cds-20260319-1530-fc2@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260320T090000
+DTEND;TZID=America/Santiago:20260320T093000
+SUMMARY:Limpieza dental - Isidora Navarrete
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56976543218\nRUT: 20.654.321-5\nServicio: Limpieza dental\nValor: $25.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260320-0900-cm@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260320T093000
+DTEND;TZID=America/Santiago:20260320T110000
+SUMMARY:Endodoncia - Sebastián Araya
+DESCRIPTION:Profesional: Dra. Valentina Soto\nTeléfono: +56987654312\nRUT: 16.543.210-8\nServicio: Endodoncia\nValor: $180.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Soto
+STATUS:CONFIRMED
+UID:cds-20260320-0930-vs@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260320T100000
+DTEND;TZID=America/Santiago:20260320T102000
+SUMMARY:Control ortodoncia - Fernanda López
+DESCRIPTION:Profesional: Dr. Felipe Carrasco\nTeléfono: +56998765431\nRUT: 21.432.109-3\nServicio: Control ortodoncia\nValor: $15.000\nEstado: Confirmada\nCanal: Presencial
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dr. Carrasco
+STATUS:CONFIRMED
+UID:cds-20260320-1000-fc@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260320T110000
+DTEND;TZID=America/Santiago:20260320T115000
+SUMMARY:Corona dental - Patricia Muñoz
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56909876543\nRUT: 10.987.654-K\nServicio: Corona dental (preparación)\nValor: $250.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260320-1100-cm2@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260320T150000
+DTEND;TZID=America/Santiago:20260320T153000
+SUMMARY:Limpieza dental - Claudia Ramírez
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56910987654\nRUT: 15.098.765-6\nServicio: Limpieza dental\nValor: $25.000\nEstado: Pendiente\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:TENTATIVE
+UID:cds-20260320-1500-cm3@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260320T160000
+DTEND;TZID=America/Santiago:20260320T163000
+SUMMARY:Urgencia dental - Elena Vargas
+DESCRIPTION:Profesional: Dra. Valentina Soto\nTeléfono: +56921098765\nRUT: 17.210.987-1\nServicio: Urgencia dental\nValor: $30.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Soto
+STATUS:CONFIRMED
+UID:cds-20260320-1600-vs2@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260321T090000
+DTEND;TZID=America/Santiago:20260321T093000
+SUMMARY:Radiografía panorámica - Marcela Fuentes
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56932109876\nRUT: 14.321.098-4\nServicio: Radiografía panorámica\nValor: $20.000\nEstado: Confirmada\nCanal: Presencial
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260321-0900-cm@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260321T100000
+DTEND;TZID=America/Santiago:20260321T104000
+SUMMARY:Resina - Jorge Espinoza
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56943210987\nRUT: 13.210.987-7\nServicio: Resina/Tapadura\nValor: $45.000\nEstado: Pendiente\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:TENTATIVE
+UID:cds-20260321-1000-cm2@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260321T100000
+DTEND;TZID=America/Santiago:20260321T102000
+SUMMARY:Control ortodoncia - Sofía Contreras
+DESCRIPTION:Profesional: Dr. Felipe Carrasco\nTeléfono: +56954310987\nRUT: 21.098.765-0\nServicio: Control ortodoncia\nValor: $15.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dr. Carrasco
+STATUS:CONFIRMED
+UID:cds-20260321-1000-fc@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260321T110000
+DTEND;TZID=America/Santiago:20260321T113000
+SUMMARY:Extracción simple - Ricardo Morales
+DESCRIPTION:Profesional: Dra. Valentina Soto\nTeléfono: +56965410987\nRUT: 12.109.876-2\nServicio: Extracción simple\nValor: $35.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Soto
+STATUS:CONFIRMED
+UID:cds-20260321-1100-vs@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260321T150000
+DTEND;TZID=America/Santiago:20260321T160000
+SUMMARY:Blanqueamiento - Antonia Vera
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56976510987\nRUT: 19.876.510-3\nServicio: Blanqueamiento\nValor: $120.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260321-1500-cm3@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260323T090000
+DTEND;TZID=America/Santiago:20260323T093000
+SUMMARY:Limpieza dental - Pablo Henríquez
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56987610987\nRUT: 15.876.109-8\nServicio: Limpieza dental\nValor: $25.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260323-0900-cm@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260323T093000
+DTEND;TZID=America/Santiago:20260323T110000
+SUMMARY:Endodoncia - Lorena Díaz
+DESCRIPTION:Profesional: Dra. Valentina Soto\nTeléfono: +56998710987\nRUT: 14.765.098-5\nServicio: Endodoncia\nValor: $180.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Soto
+STATUS:CONFIRMED
+UID:cds-20260323-0930-vs@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260323T100000
+DTEND;TZID=America/Santiago:20260323T102000
+SUMMARY:Control ortodoncia - Daniela Parra
+DESCRIPTION:Profesional: Dr. Felipe Carrasco\nTeléfono: +56909810987\nRUT: 20.654.098-1\nServicio: Control ortodoncia\nValor: $15.000\nEstado: Pendiente\nCanal: Presencial
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dr. Carrasco
+STATUS:TENTATIVE
+UID:cds-20260323-1000-fc@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260323T110000
+DTEND;TZID=America/Santiago:20260323T114000
+SUMMARY:Resina - Miguel Araya
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56910910987\nRUT: 16.543.098-9\nServicio: Resina/Tapadura\nValor: $45.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260323-1100-cm2@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260323T150000
+DTEND;TZID=America/Santiago:20260323T153000
+SUMMARY:Limpieza dental - Carolina Bustos
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56921010987\nRUT: 18.432.098-6\nServicio: Limpieza dental\nValor: $25.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260323-1500-cm3@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260324T090000
+DTEND;TZID=America/Santiago:20260324T093000
+SUMMARY:Limpieza dental - Verónica Soto
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56932110987\nRUT: 13.321.098-2\nServicio: Limpieza dental\nValor: $25.000\nEstado: Confirmada\nCanal: Presencial
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260324-0900-cm@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260324T100000
+DTEND;TZID=America/Santiago:20260324T102000
+SUMMARY:Control ortodoncia - Javier Lagos
+DESCRIPTION:Profesional: Dr. Felipe Carrasco\nTeléfono: +56943210876\nRUT: 19.210.987-4\nServicio: Control ortodoncia\nValor: $15.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dr. Carrasco
+STATUS:CONFIRMED
+UID:cds-20260324-1000-fc@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260324T100000
+DTEND;TZID=America/Santiago:20260324T113000
+SUMMARY:Endodoncia - Rosa Navarrete
+DESCRIPTION:Profesional: Dra. Valentina Soto\nTeléfono: +56954310876\nRUT: 11.109.876-7\nServicio: Endodoncia\nValor: $180.000\nEstado: Pendiente\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Soto
+STATUS:TENTATIVE
+UID:cds-20260324-1000-vs@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260324T113000
+DTEND;TZID=America/Santiago:20260324T121500
+SUMMARY:Extracción compleja - Eduardo Ramírez
+DESCRIPTION:Profesional: Dra. Valentina Soto\nTeléfono: +56965410876\nRUT: 15.098.876-0\nServicio: Extracción compleja\nValor: $60.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Soto
+STATUS:CONFIRMED
+UID:cds-20260324-1130-vs2@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260324T150000
+DTEND;TZID=America/Santiago:20260324T160000
+SUMMARY:Blanqueamiento - Macarena Figueroa
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56976510876\nRUT: 20.987.654-8\nServicio: Blanqueamiento\nValor: $120.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260324-1500-cm2@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260324T160000
+DTEND;TZID=America/Santiago:20260324T163000
+SUMMARY:Limpieza dental - Alejandro Vega
+DESCRIPTION:Profesional: Dr. Felipe Carrasco\nTeléfono: +56987610876\nRUT: 17.876.543-3\nServicio: Limpieza dental\nValor: $25.000\nEstado: Pendiente\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dr. Carrasco
+STATUS:TENTATIVE
+UID:cds-20260324-1600-fc2@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260325T090000
+DTEND;TZID=America/Santiago:20260325T093000
+SUMMARY:Limpieza dental - María González
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56912345678\nRUT: 15.432.876-3\nServicio: Limpieza dental (control semestral)\nValor: $25.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260325-0900-cm@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260325T100000
+DTEND;TZID=America/Santiago:20260325T102000
+SUMMARY:Control ortodoncia - Javiera Muñoz
+DESCRIPTION:Profesional: Dr. Felipe Carrasco\nTeléfono: +56934567890\nRUT: 20.345.678-9\nServicio: Control ortodoncia\nValor: $15.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dr. Carrasco
+STATUS:CONFIRMED
+UID:cds-20260325-1000-fc@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260325T110000
+DTEND;TZID=America/Santiago:20260325T115000
+SUMMARY:Corona dental - Roberto Henríquez
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56912348765\nRUT: 11.234.567-4\nServicio: Corona dental (cementación)\nValor: $250.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260325-1100-cm2@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260325T150000
+DTEND;TZID=America/Santiago:20260325T153000
+SUMMARY:Extracción simple - Cristián Morales
+DESCRIPTION:Profesional: Dra. Valentina Soto\nTeléfono: +56923456789\nRUT: 16.234.567-0\nServicio: Extracción simple\nValor: $35.000\nEstado: Pendiente\nCanal: Presencial
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Soto
+STATUS:TENTATIVE
+UID:cds-20260325-1500-vs@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260328T090000
+DTEND;TZID=America/Santiago:20260328T093000
+SUMMARY:Limpieza dental - Paulina Díaz
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56934567891\nRUT: 18.567.890-4\nServicio: Limpieza dental\nValor: $25.000\nEstado: Confirmada\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260328-0900-cm@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260328T100000
+DTEND;TZID=America/Santiago:20260328T102000
+SUMMARY:Control ortodoncia - Sofía Contreras
+DESCRIPTION:Profesional: Dr. Felipe Carrasco\nTeléfono: +56954310987\nRUT: 21.098.765-0\nServicio: Control ortodoncia\nValor: $15.000\nEstado: Pendiente\nCanal: WhatsApp
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dr. Carrasco
+STATUS:TENTATIVE
+UID:cds-20260328-1000-fc@sonrisaclinica.cl
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=America/Santiago:20260328T110000
+DTEND;TZID=America/Santiago:20260328T113000
+SUMMARY:Limpieza dental - Andrea Sepúlveda
+DESCRIPTION:Profesional: Dra. Catalina Muñoz\nTeléfono: +56945678912\nRUT: 14.678.901-7\nServicio: Limpieza dental\nValor: $25.000\nEstado: Confirmada\nCanal: Teléfono
+LOCATION:Clínica Dental Sonrisa\, Av. O'Higgins 520\, Chillán
+CATEGORIES:Dra. Muñoz
+STATUS:CONFIRMED
+UID:cds-20260328-1100-cm2@sonrisaclinica.cl
+END:VEVENT
+END:VCALENDAR
