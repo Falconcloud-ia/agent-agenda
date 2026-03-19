@@ -6,7 +6,8 @@
       "Bash(npm run:*)"
     ],
     "additionalDirectories": [
-      "/home/falcon/Documentos/claude/automatizaciones/agendamientos/clinica-agendamiento/src"
+      "/home/falcon/Documentos/claude/automatizaciones/agendamientos/clinica-agendamiento/src",
+      "/home/falcon/.claude/projects/-home-falcon-Documentos-claude-automatizaciones"
     ]
   }
 }

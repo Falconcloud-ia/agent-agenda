@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { getCitasHoy, getCitas, getMetricas, getProfesionales } from "./services/dataService.js";
+import { getCitasHoy, getCitas, getMetricas, getProfesionales, getServicios } from "./services/dataService.js";
 import CalendarView from "./CalendarView.jsx";
 import { initGoogleCalendar, signIn, isSignedIn, createEvent, citaToGCalEvent } from "./services/googleCalendar.js";
 import { isGoogleConfigured } from "./config/google.js";
@@ -173,31 +173,33 @@ function Dashboard({ onNavigate }) {
               <span style={{ fontSize: 12, color: "#A8A49E" }}>{todayApps.length} citas</span>
             </div>
             {/* Filtros */}
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {/* Filtro profesional */}
-              <div style={{ display: "flex", gap: 4 }}>
-                <button onClick={() => setFiltroProf(null)} style={{
-                  padding: "4px 10px", borderRadius: 8, border: "1px solid",
-                  borderColor: !filtroProf ? "#2C2A26" : "#E8E5E0",
-                  background: !filtroProf ? "#2C2A26" : "#fff",
-                  color: !filtroProf ? "#fff" : "#6B6860",
-                  fontSize: 11, fontWeight: 600, cursor: "pointer"
-                }}>Todos</button>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              {/* Filtro profesional — select */}
+              <select
+                value={filtroProf || ""}
+                onChange={e => setFiltroProf(e.target.value || null)}
+                style={{
+                  padding: "5px 10px", borderRadius: 8, border: "1px solid",
+                  borderColor: filtroProf ? "#4A90D9" : "#E8E5E0",
+                  background: filtroProf ? "#EEF5FD" : "#fff",
+                  color: filtroProf ? "#1565C0" : "#6B6860",
+                  fontSize: 11, fontWeight: 600, cursor: "pointer",
+                  outline: "none", appearance: "none",
+                  paddingRight: 24,
+                  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238A8680'/%3E%3C/svg%3E")`,
+                  backgroundRepeat: "no-repeat",
+                  backgroundPosition: "right 8px center",
+                }}>
+                <option value="">Todos los profesionales</option>
                 {profesionales.map(p => (
-                  <button key={p.id} onClick={() => setFiltroProf(filtroProf === p.id ? null : p.id)} style={{
-                    padding: "4px 10px", borderRadius: 8, border: "1px solid",
-                    borderColor: filtroProf === p.id ? p.color_hex : "#E8E5E0",
-                    background: filtroProf === p.id ? p.color_hex + "20" : "#fff",
-                    color: filtroProf === p.id ? p.color_hex : "#6B6860",
-                    fontSize: 11, fontWeight: 600, cursor: "pointer"
-                  }}>
-                    {p.nombre.split(" ")[1]}
-                  </button>
+                  <option key={p.id} value={p.id}>{p.nombre}</option>
                 ))}
-              </div>
+              </select>
+
               {/* Separador */}
-              <div style={{ width: 1, background: "#E8E5E0", margin: "0 2px" }} />
-              {/* Filtro estado */}
+              <div style={{ width: 1, height: 20, background: "#E8E5E0" }} />
+
+              {/* Filtro estado — botones (pocos, fijos) */}
               {estadoOpts.map(opt => (
                 <button key={String(opt.value)} onClick={() => setFiltroEstado(opt.value)} style={{
                   padding: "4px 10px", borderRadius: 8, border: "1px solid",
@@ -792,6 +794,530 @@ function VoiceDemo({ onBack }) {
   );
 }
 
+// ─── Helpers de disponibilidad ───────────────────────────────────────────────
+
+const DIAS_ES = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const DIAS_SHORT = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+const MESES_ES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+
+function getDiaClave(date) {
+  const map = ["domingo","lunes","martes","miercoles","jueves","viernes","sabado"];
+  return map[date.getDay()];
+}
+
+function getSlotsFecha(fecha, profesional, duracion, citasExistentes) {
+  const diaClave = getDiaClave(fecha);
+  const horario = profesional.horario_semanal?.[diaClave];
+  if (!horario) return [];
+
+  const [hIni, mIni] = horario.inicio.split(":").map(Number);
+  const [hFin, mFin] = horario.fin.split(":").map(Number);
+  const inicioMin = hIni * 60 + mIni;
+  const finMin = hFin * 60 + mFin;
+
+  const fechaStr = fecha.toISOString().split("T")[0];
+  const ocupados = citasExistentes
+    .filter(c => c.profesional_id === profesional.id && c.fecha === fechaStr)
+    .map(c => {
+      const [hS, mS] = c.hora_inicio.split(":").map(Number);
+      const [hE, mE] = c.hora_fin.split(":").map(Number);
+      return { ini: hS * 60 + mS, fin: hE * 60 + mE };
+    });
+
+  const slots = [];
+  for (let t = inicioMin; t + duracion <= finMin; t += 30) {
+    const libre = !ocupados.some(o => t < o.fin && t + duracion > o.ini);
+    if (libre) {
+      const h = Math.floor(t / 60).toString().padStart(2, "0");
+      const m = (t % 60).toString().padStart(2, "0");
+      slots.push(`${h}:${m}`);
+    }
+  }
+  return slots;
+}
+
+function getProximasFechasDisponibles(profesional, duracion, citasExistentes, desde, cantidad = 5) {
+  const fechas = [];
+  const cursor = new Date(desde);
+  cursor.setDate(cursor.getDate() + 1); // desde mañana
+  let intentos = 0;
+  while (fechas.length < cantidad && intentos < 30) {
+    intentos++;
+    const diaClave = getDiaClave(cursor);
+    const horario = profesional.horario_semanal?.[diaClave];
+    if (horario) {
+      const slots = getSlotsFecha(new Date(cursor), profesional, duracion, citasExistentes);
+      if (slots.length > 0) {
+        fechas.push({ fecha: new Date(cursor), slots });
+      }
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return fechas;
+}
+
+// ─── WhatsAppBooking ──────────────────────────────────────────────────────────
+
+function WhatsAppBooking({ onBack }) {
+  const [messages, setMessages] = useState([]);
+  const [step, setStep] = useState("welcome"); // welcome|service|professional|date|time|name|confirm|done
+  const [booking, setBooking] = useState({
+    servicio: null, profesional: null, fecha: null, hora: null, nombre: "", rut: ""
+  });
+  const [inputVal, setInputVal] = useState("");
+  const [botTyping, setBotTyping] = useState(false);
+  const [fechasDisp, setFechasDisp] = useState([]);
+  const [gcalState, setGcalState] = useState("idle");
+  const [gcalResult, setGcalResult] = useState(null);
+  const chatRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const servicios = getServicios();
+  const profesionales = getProfesionales();
+  const citasExistentes = getCitas();
+
+  const addMsg = (from, text, extra = {}) =>
+    setMessages(prev => [...prev, { from, text, time: new Date(), ...extra }]);
+
+  const botSay = (text, delay = 900) => {
+    setBotTyping(true);
+    setTimeout(() => {
+      setBotTyping(false);
+      addMsg("bot", text);
+    }, delay);
+  };
+
+  // Iniciar conversación
+  useEffect(() => {
+    setTimeout(() => {
+      addMsg("bot", `¡Hola! 😊 Soy el asistente virtual de *Clínica Dental Sonrisa*.\n\nEstoy aquí para ayudarte a agendar tu hora de forma rápida y sencilla.\n\n¿Qué tipo de atención necesitas?`);
+      setStep("service");
+    }, 600);
+  }, []);
+
+  useEffect(() => {
+    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+  }, [messages, botTyping]);
+
+  const handleSelectService = (srv) => {
+    addMsg("patient", srv.nombre);
+    const profsCompatibles = profesionales.filter(p => p.servicios_ids.includes(srv.id));
+    setBooking(b => ({ ...b, servicio: srv }));
+    setBotTyping(true);
+    setTimeout(() => {
+      setBotTyping(false);
+      if (profsCompatibles.length === 1) {
+        // Solo un profesional disponible → saltamos ese paso
+        const prof = profsCompatibles[0];
+        setBooking(b => ({ ...b, profesional: prof }));
+        const fechas = getProximasFechasDisponibles(prof, srv.duracion_min, citasExistentes, TODAY);
+        setFechasDisp(fechas);
+        addMsg("bot", `Perfecto 🦷 Para *${srv.nombre}* atenderá *${prof.nombre}*.\n\nEstos son los próximos días disponibles:`);
+        setStep("date");
+      } else {
+        addMsg("bot", `Perfecto 🦷 ¿Con qué profesional prefieres atenderte?`);
+        setStep("professional");
+      }
+    }, 900);
+  };
+
+  const handleSelectProfessional = (prof) => {
+    addMsg("patient", prof.nombre);
+    setBooking(b => ({ ...b, profesional: prof }));
+    const fechas = getProximasFechasDisponibles(prof, booking.servicio.duracion_min, citasExistentes, TODAY);
+    setFechasDisp(fechas);
+    botSay(`Excelente 👩‍⚕️ Estos son los próximos días disponibles con *${prof.nombre}*:`);
+    setStep("date");
+  };
+
+  const handleSelectDate = (item) => {
+    const label = `${DIAS_SHORT[item.fecha.getDay()]} ${item.fecha.getDate()} de ${MESES_ES[item.fecha.getMonth()]}`;
+    addMsg("patient", label);
+    setBooking(b => ({ ...b, fecha: item.fecha, slots: item.slots }));
+    botSay(`¡Bien! ¿A qué hora prefieres el *${label.toLowerCase()}*?`);
+    setStep("time");
+  };
+
+  const handleSelectTime = (hora) => {
+    addMsg("patient", `${hora} hrs`);
+    setBooking(b => ({ ...b, hora }));
+    botSay(`Casi listo ✅\n\nPara confirmar tu cita necesito:\n• Tu *nombre completo*\n• Tu *RUT*\n\nEscríbelos así: _María González, 12.345.678-9_`);
+    setStep("name");
+  };
+
+  const handleSendName = () => {
+    const val = inputVal.trim();
+    if (!val) return;
+    addMsg("patient", val);
+    setInputVal("");
+
+    // Parsear nombre y rut
+    const parts = val.split(",").map(s => s.trim());
+    const nombre = parts[0] || val;
+    const rut = parts[1] || "—";
+    setBooking(b => ({ ...b, nombre, rut }));
+
+    setBotTyping(true);
+    setTimeout(() => {
+      setBotTyping(false);
+      addMsg("bot", `Gracias, ${nombre.split(" ")[0]} 😊\n\n¿A qué correo te enviamos la confirmación?`);
+      setStep("email");
+    }, 1100);
+  };
+
+  const handleSendEmail = () => {
+    const val = inputVal.trim();
+    if (!val) return;
+    addMsg("patient", val);
+    setInputVal("");
+    setBooking(b => ({ ...b, email: val }));
+
+    const { servicio, profesional, fecha, hora, nombre } = booking;
+    const fechaLabel = `${DIAS_ES[fecha.getDay()].charAt(0).toUpperCase() + DIAS_ES[fecha.getDay()].slice(1)} ${fecha.getDate()} de ${MESES_ES[fecha.getMonth()]}`;
+
+    setBotTyping(true);
+    setTimeout(() => {
+      setBotTyping(false);
+      addMsg("bot",
+        `¡Listo, ${nombre.split(" ")[0]}! 🎉 Confirma tu cita:\n\n` +
+        `🦷 *${servicio.nombre}*\n` +
+        `👩‍⚕️ ${profesional.nombre}\n` +
+        `📅 ${fechaLabel}\n` +
+        `🕐 ${hora} hrs (${servicio.duracion_min} min)\n` +
+        `📍 Av. O'Higgins 520, Chillán\n` +
+        `💰 $${servicio.precio_clp.toLocaleString("es-CL")}\n` +
+        `📧 ${val}\n\n` +
+        `¿Confirmamos?`
+      );
+      setStep("confirm");
+    }, 1000);
+  };
+
+  const handleConfirm = async () => {
+    addMsg("patient", "Sí, confirmar");
+    setBotTyping(true);
+    setTimeout(() => {
+      setBotTyping(false);
+      addMsg("bot",
+        `✅ ¡Tu cita ha sido agendada!\n\n` +
+        `Te enviaremos un recordatorio 24 hrs antes. Si necesitas reagendar, escribe *cambiar cita*.\n\n` +
+        `¡Te esperamos! 😊`
+      );
+      addMsg("system", `✅ Evento creado en Google Calendar\n📧 Confirmación enviada a ${booking.email}\n📋 Ficha paciente actualizada`);
+      setStep("done");
+    }, 1200);
+  };
+
+  const handleCancel = () => {
+    addMsg("patient", "No, cancelar");
+    botSay("Sin problema 😊 Si necesitas agendar, escríbeme cuando quieras.");
+    setStep("cancelled");
+  };
+
+  const handleGCalEvent = async () => {
+    setGcalState("loading");
+    try {
+      if (isGoogleConfigured()) {
+        await initGoogleCalendar();
+        if (!isSignedIn()) await signIn();
+        const { servicio, profesional, fecha, hora } = booking;
+        const [hh, mm] = hora.split(":").map(Number);
+        const fechaStr = fecha.toISOString().split("T")[0];
+        const endMin = hh * 60 + mm + servicio.duracion_min;
+        const endH = Math.floor(endMin / 60).toString().padStart(2,"0");
+        const endM = (endMin % 60).toString().padStart(2,"0");
+        const eventData = {
+          summary: `${servicio.nombre} - ${booking.nombre}`,
+          description: `Profesional: ${profesional.nombre}\nRUT: ${booking.rut}\nCanal: WhatsApp`,
+          location: "Av. O'Higgins 520, Chillán",
+          start: { dateTime: `${fechaStr}T${hora}:00`, timeZone: "America/Santiago" },
+          end:   { dateTime: `${fechaStr}T${endH}:${endM}:00`, timeZone: "America/Santiago" },
+        };
+        const result = await createEvent(eventData);
+        setGcalResult(result.htmlLink || null);
+        setGcalState("success");
+      } else {
+        await new Promise(r => setTimeout(r, 1000));
+        setGcalState("demo");
+      }
+    } catch {
+      setGcalState("error");
+    }
+  };
+
+  const profsCompatibles = booking.servicio
+    ? profesionales.filter(p => p.servicios_ids.includes(booking.servicio.id))
+    : [];
+
+  const btnStyle = (color = "#25D366") => ({
+    padding: "8px 14px", borderRadius: 20, border: `1.5px solid ${color}`,
+    background: "transparent", color, fontSize: 12, fontWeight: 600,
+    cursor: "pointer", transition: "all 0.15s", whiteSpace: "nowrap"
+  });
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "400px 1fr", gap: 20, height: "calc(100vh - 180px)", minHeight: 520 }}>
+      {/* WhatsApp Phone */}
+      <div style={{ background: "#111B21", borderRadius: 24, overflow: "hidden", display: "flex", flexDirection: "column", boxShadow: "0 12px 40px rgba(0,0,0,0.2)" }}>
+        {/* Header */}
+        <div style={{ background: "#1F2C34", padding: "14px 16px", display: "flex", alignItems: "center", gap: 12 }}>
+          <button onClick={onBack} style={{ background: "none", border: "none", color: "#8696A0", cursor: "pointer", fontSize: 18, padding: 0 }}>←</button>
+          <div style={{ width: 36, height: 36, borderRadius: "50%", background: "#6BBF59", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>🦷</div>
+          <div style={{ flex: 1 }}>
+            <div style={{ color: "#E9EDEF", fontSize: 14, fontWeight: 600 }}>Clínica Dental Sonrisa</div>
+            <div style={{ color: "#8696A0", fontSize: 11 }}>en línea · agendamiento interactivo</div>
+          </div>
+          <span style={{ color: "#25D366", fontSize: 10, background: "rgba(37,211,102,0.15)", padding: "2px 8px", borderRadius: 10, fontWeight: 700 }}>ACTIVO</span>
+        </div>
+
+        {/* Chat */}
+        <div ref={chatRef} style={{
+          flex: 1, overflowY: "auto", padding: "16px 12px",
+          background: "#0B141A",
+          display: "flex", flexDirection: "column", gap: 8
+        }}>
+          {messages.map((msg, i) => {
+            if (msg.from === "system") return (
+              <div key={i} style={{
+                alignSelf: "center", background: "#1D2B36", borderRadius: 8,
+                padding: "6px 14px", fontSize: 11, color: "#8696A0", maxWidth: 300, textAlign: "center",
+                animation: "fadeIn 0.3s ease", whiteSpace: "pre-line"
+              }}>{msg.text}</div>
+            );
+            const isPatient = msg.from === "patient";
+            return (
+              <div key={i} style={{ alignSelf: isPatient ? "flex-end" : "flex-start", maxWidth: "88%", animation: "slideUp 0.3s ease" }}>
+                <div style={{
+                  background: isPatient ? "#005C4B" : "#1F2C34",
+                  color: "#E9EDEF", borderRadius: isPatient ? "12px 12px 4px 12px" : "12px 12px 12px 4px",
+                  padding: "9px 13px", fontSize: 13, lineHeight: 1.5, whiteSpace: "pre-line"
+                }}>
+                  <span dangerouslySetInnerHTML={{ __html: msg.text.replace(/\*(.*?)\*/g, "<strong>$1</strong>").replace(/_(.*?)_/g, "<em>$1</em>") }} />
+                  <div style={{ fontSize: 10, color: "#8696A0", textAlign: "right", marginTop: 4 }}>
+                    {msg.time.getHours()}:{msg.time.getMinutes().toString().padStart(2,"0")}
+                    {isPatient && " ✓✓"}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          {botTyping && (
+            <div style={{ alignSelf: "flex-start", background: "#1F2C34", borderRadius: 12, padding: "10px 16px" }}>
+              <div style={{ display: "flex", gap: 4 }}>
+                {[0,1,2].map(d => <div key={d} style={{ width: 6, height: 6, borderRadius: "50%", background: "#8696A0", animation: `pulse 1s infinite ${d*0.15}s` }} />)}
+              </div>
+            </div>
+          )}
+
+          {/* Opciones rápidas según el paso */}
+          {!botTyping && step === "service" && (
+            <div style={{ alignSelf: "flex-start", animation: "slideUp 0.4s ease" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, maxWidth: 340 }}>
+                {servicios.map(srv => (
+                  <button key={srv.id} style={btnStyle()} onClick={() => handleSelectService(srv)}>
+                    {srv.nombre}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!botTyping && step === "professional" && profsCompatibles.length > 1 && (
+            <div style={{ alignSelf: "flex-start", animation: "slideUp 0.4s ease" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {profsCompatibles.map(prof => (
+                  <button key={prof.id} style={{ ...btnStyle(prof.color_hex), display: "flex", alignItems: "center", gap: 8 }}
+                    onClick={() => handleSelectProfessional(prof)}>
+                    <div style={{ width: 8, height: 8, borderRadius: "50%", background: prof.color_hex }} />
+                    {prof.nombre} · {prof.especialidad}
+                  </button>
+                ))}
+                <button style={btnStyle("#8696A0")} onClick={() => handleSelectProfessional(profsCompatibles[Math.floor(Math.random() * profsCompatibles.length)])}>
+                  Cualquiera disponible
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!botTyping && step === "date" && fechasDisp.length > 0 && (
+            <div style={{ alignSelf: "flex-start", animation: "slideUp 0.4s ease" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {fechasDisp.map((item, i) => {
+                  const d = item.fecha;
+                  const label = `${DIAS_SHORT[d.getDay()]} ${d.getDate()} ${MESES_ES[d.getMonth()]} · ${item.slots.length} horarios`;
+                  return (
+                    <button key={i} style={btnStyle("#4A90D9")} onClick={() => handleSelectDate(item)}>
+                      📅 {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {!botTyping && step === "time" && booking.slots && (
+            <div style={{ alignSelf: "flex-start", animation: "slideUp 0.4s ease" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, maxWidth: 340 }}>
+                {booking.slots.map(h => (
+                  <button key={h} style={btnStyle("#E8734A")} onClick={() => handleSelectTime(h)}>
+                    🕐 {h} hrs
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!botTyping && step === "confirm" && (
+            <div style={{ alignSelf: "flex-start", animation: "slideUp 0.4s ease" }}>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button style={{ ...btnStyle("#25D366"), background: "rgba(37,211,102,0.1)" }} onClick={handleConfirm}>
+                  ✅ Sí, confirmar
+                </button>
+                <button style={btnStyle("#EF4444")} onClick={handleCancel}>
+                  ✗ Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!botTyping && step === "done" && (
+            <div style={{ alignSelf: "flex-end", animation: "slideUp 0.4s ease" }}>
+              {gcalState === "idle" && (
+                <button style={{ ...btnStyle("#4A90D9"), background: "rgba(74,144,217,0.1)" }} onClick={handleGCalEvent}>
+                  🗓 Agregar a Google Calendar
+                </button>
+              )}
+              {gcalState === "loading" && <span style={{ color: "#8696A0", fontSize: 11 }}>Conectando...</span>}
+              {(gcalState === "success" || gcalState === "demo") && (
+                <div style={{ background: "#1D2B36", borderRadius: 10, padding: "8px 12px", fontSize: 11, color: "#25D366" }}>
+                  ✅ {gcalState === "demo" ? "Creado en modo demo" : "Creado en Google Calendar"}
+                  {gcalResult && <a href={gcalResult} target="_blank" rel="noreferrer" style={{ display: "block", color: "#4A90D9", marginTop: 4 }}>Ver evento →</a>}
+                </div>
+              )}
+              {gcalState === "error" && <span style={{ color: "#EF4444", fontSize: 11 }}>Error al conectar con Google</span>}
+            </div>
+          )}
+        </div>
+
+        {/* Input */}
+        <div style={{ background: "#1F2C34", padding: "10px 12px", display: "flex", alignItems: "center", gap: 8 }}>
+          <input
+            ref={inputRef}
+            value={inputVal}
+            onChange={e => setInputVal(e.target.value)}
+            onKeyDown={e => {
+              if (e.key !== "Enter") return;
+              if (step === "name") handleSendName();
+              if (step === "email") handleSendEmail();
+            }}
+            placeholder={
+              step === "name"  ? "Ej: María González, 12.345.678-9" :
+              step === "email" ? "Ej: maria@gmail.com" :
+              "Usa los botones de arriba..."
+            }
+            disabled={step !== "name" && step !== "email"}
+            style={{
+              flex: 1, background: "#2A3942", border: "none", borderRadius: 20,
+              padding: "8px 16px",
+              color: (step === "name" || step === "email") ? "#E9EDEF" : "#8696A0",
+              fontSize: 13, outline: "none"
+            }}
+          />
+          {(step === "name" || step === "email") && (
+            <button onClick={step === "name" ? handleSendName : handleSendEmail} style={{
+              background: "#25D366", border: "none", borderRadius: "50%", width: 36, height: 36,
+              display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
+              color: "#fff", fontSize: 14
+            }}>→</button>
+          )}
+        </div>
+      </div>
+
+      {/* Panel derecho: resumen + info */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        {/* Estado del flujo */}
+        <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E8E5E0", padding: 20 }}>
+          <div style={{ fontWeight: 700, fontSize: 15, color: "#2C2A26", marginBottom: 14 }}>📋 Flujo de agendamiento</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {[
+              { key: "service",      label: "Servicio",      icon: "🦷", value: booking.servicio?.nombre },
+              { key: "professional", label: "Profesional",   icon: "👩‍⚕️", value: booking.profesional?.nombre },
+              { key: "date",         label: "Fecha",         icon: "📅", value: booking.fecha ? `${DIAS_SHORT[booking.fecha.getDay()]} ${booking.fecha.getDate()} ${MESES_ES[booking.fecha.getMonth()]}` : null },
+              { key: "time",         label: "Hora",          icon: "🕐", value: booking.hora ? `${booking.hora} hrs` : null },
+              { key: "name",         label: "Paciente",      icon: "👤", value: booking.nombre || null },
+              { key: "email",        label: "Correo",        icon: "📧", value: booking.email || null },
+              { key: "done",         label: "Confirmación",  icon: "✅", value: step === "done" ? "Agendada" : null },
+            ].map((row, i) => {
+              const isActive = step === row.key;
+              const isDone = row.value !== null && row.value !== undefined;
+              return (
+                <div key={i} style={{
+                  display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderRadius: 10,
+                  background: isDone ? "#F0FAF0" : isActive ? "#FFF8E1" : "#FAFAF8",
+                  border: `1px solid ${isDone ? "#C8E6C9" : isActive ? "#FFE082" : "#E8E5E0"}`,
+                  transition: "all 0.4s"
+                }}>
+                  <div style={{
+                    width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
+                    background: isDone ? "#E8F5E9" : isActive ? "#FFF3CD" : "#F5F3F0",
+                    display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14
+                  }}>{row.icon}</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 11, color: isDone ? "#2E7D32" : "#8A8680", fontWeight: 600 }}>{row.label}</div>
+                    <div style={{ fontSize: 13, color: isDone ? "#2C2A26" : "#B0ACA6", fontWeight: isDone ? 600 : 400 }}>
+                      {row.value || (isActive ? "Esperando selección..." : "—")}
+                    </div>
+                  </div>
+                  {isDone && <span style={{ fontSize: 12, color: "#4CAF50" }}>✓</span>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Resumen detallado cuando está listo */}
+        {(step === "confirm" || step === "done") && booking.servicio && (
+          <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E8E5E0", padding: 20, animation: "fadeIn 0.4s" }}>
+            <div style={{ fontWeight: 700, fontSize: 14, color: "#2C2A26", marginBottom: 12 }}>
+              {step === "done" ? "✅ Cita confirmada" : "🔍 Resumen previo"}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {[
+                { label: "Servicio", value: booking.servicio.nombre },
+                { label: "Duración", value: `${booking.servicio.duracion_min} minutos` },
+                { label: "Valor", value: `$${booking.servicio.precio_clp.toLocaleString("es-CL")}` },
+                { label: "Profesional", value: booking.profesional?.nombre },
+                { label: "Fecha", value: booking.fecha ? `${DIAS_SHORT[booking.fecha.getDay()]} ${booking.fecha.getDate()} de ${MESES_ES[booking.fecha.getMonth()]}` : "—" },
+                { label: "Hora", value: booking.hora ? `${booking.hora} hrs` : "—" },
+                { label: "Paciente", value: booking.nombre || "—" },
+                { label: "RUT", value: booking.rut || "—" },
+                { label: "Correo", value: booking.email || "—" },
+                { label: "Dirección", value: "Av. O'Higgins 520, Chillán" },
+              ].map((row, i) => (
+                <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: i < 8 ? "1px solid #F3F1EE" : "none" }}>
+                  <span style={{ fontSize: 12, color: "#8A8680" }}>{row.label}</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: "#2C2A26" }}>{row.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Info sobre el proceso */}
+        {step === "welcome" || step === "service" ? (
+          <div style={{ background: "linear-gradient(135deg, #1A3A2A 0%, #2C5A40 100%)", borderRadius: 14, padding: 20, color: "#fff" }}>
+            <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>💬 Agendamiento real vía WhatsApp</div>
+            <div style={{ fontSize: 12, opacity: 0.85, lineHeight: 1.7 }}>
+              Este es el flujo real que viven tus pacientes. El bot responde las 24/7, consulta disponibilidad en tiempo real y crea el evento en Google Calendar automáticamente.
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [view, setView] = useState("dashboard");
 
@@ -829,6 +1355,7 @@ export default function App() {
           {[
             { id: "dashboard", label: "Dashboard",  icon: "📊" },
             { id: "calendar",  label: "Calendario",  icon: "📅" },
+            { id: "agendar",   label: "Agendar",     icon: "✚" },
             { id: "whatsapp",  label: "WhatsApp",    icon: "💬" },
             { id: "voice",     label: "Voz IA",      icon: "📞" },
           ].map(tab => (
@@ -850,6 +1377,7 @@ export default function App() {
       <div style={{ padding: "24px 32px", maxWidth: view === "calendar" ? 1400 : 1200, margin: "0 auto" }}>
         {view === "dashboard" && <Dashboard onNavigate={setView} />}
         {view === "calendar"  && <CalendarView onBack={() => setView("dashboard")} />}
+        {view === "agendar"   && <WhatsAppBooking onBack={() => setView("dashboard")} />}
         {view === "whatsapp"  && <WhatsAppDemo onBack={() => setView("dashboard")} />}
         {view === "voice"     && <VoiceDemo    onBack={() => setView("dashboard")} />}
       </div>

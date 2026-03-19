@@ -143,15 +143,18 @@ export default function CalendarView({ onBack }) {
     return [...localCitas, ...extras];
   }
 
-  // ─── Inicialización GCal al montar ──────────────────────────────────────
+  // ─── Inicialización GCal al montar: conectar automáticamente ───────────
   useEffect(() => {
     if (!isGoogleConfigured()) {
       setGcalState("unconfigured");
       return;
     }
-    // Inicializar librerías (sin pedir login)
     initGoogleCalendar()
-      .then(() => setGcalState("idle"))
+      .then(async () => {
+        setGcalState("loading");
+        if (!isSignedIn()) await signIn();
+        setGcalState("connected");
+      })
       .catch((e) => { setGcalState("error"); setGcalError(e.message); });
   }, []);
 
